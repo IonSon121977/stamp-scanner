@@ -1,0 +1,21 @@
+name: Tests
+on:
+  push:
+    paths: ['scripts/**', 'tests/**', 'config/**', 'data/wantlist/**', 'requirements.txt', '.github/workflows/**']
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      - name: Run tests
+        run: python -m pytest tests -q
