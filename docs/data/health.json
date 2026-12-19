@@ -1,0 +1,50 @@
+{
+  "updated": "2026-12-19T19:16:05+00:00",
+  "scopes": {
+    "romania": [
+      {
+        "key": "romania:error",
+        "scope": "romania",
+        "message": "Romania: search Rumänien in 47169: token request failed: HTTP 401",
+        "since": "2026-12-19"
+      }
+    ],
+    "motifs": [
+      {
+        "key": "motifs:error",
+        "scope": "motifs",
+        "message": "Motifs: Football + Olympic Games: search (all) in 139790: token request failed: HTTP 401",
+        "since": "2026-12-19"
+      }
+    ],
+    "europe": [
+      {
+        "key": "europe:error",
+        "scope": "europe",
+        "message": "Europe: Football + Olympic Games: search Fußball in 4742: token request failed: HTTP 401",
+        "since": "2026-12-19"
+      }
+    ],
+    "wanted": [
+      {
+        "key": "wanted:error",
+        "scope": "wanted",
+        "message": "Wanted from country lists: search Belgien in 4742: token request failed: HTTP 401",
+        "since": "2026-12-19"
+      }
+    ]
+  },
+  "streak": {
+    "wanted:error": 1,
+    "romania:error": 1,
+    "europe:error": 1,
+    "motifs:error": 1
+  },
+  "alerted": {},
+  "first_seen": {
+    "wanted:error": "2026-12-19",
+    "romania:error": "2026-12-19",
+    "europe:error": "2026-12-19",
+    "motifs:error": "2026-12-19"
+  }
+}

@@ -1,1 +1,11 @@
-{"countries": []}
+{
+  "updated": "2026-12-19T19:16:04+00:00",
+  "countries": [
+    {
+      "country": "Belgium",
+      "file": "belgien.csv",
+      "sets": 2,
+      "wanted": 2
+    }
+  ]
+}
