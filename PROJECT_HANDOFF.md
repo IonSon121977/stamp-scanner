@@ -73,6 +73,8 @@ declined allowing that host.
 - The country is **not** checked in the title: the category search decides it; a listing is checked
   only against the list of the country whose search found it.
 - Price in EUR (current bid for auctions) ≤ max price. Shipping ignored.
+- The e-mail line per match shows: list entry, description, **Michel price from the owner's list**
+  (owner's request), max price, and the matched title text.
 
 **Max price** — `wantlist.max_price`: the list's max price; else Michel price under 2 € → Michel
 price; else 25 % of the Michel price; **never under 1 €** (the owner's own max prices included).
@@ -155,10 +157,10 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 138 tests. `tests/conftest.py` fails any test that uses the network
+- `python -m pytest tests -q` — 139 tests. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file and `data/catalogue` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (79 mutations, all caught): a script with a list of
+- Mutation check used in the build session (83 mutations, all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

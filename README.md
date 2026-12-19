@@ -38,7 +38,7 @@ developer account.
 5. Price in EUR (current bid for auctions) at or under the entry's max price. Shipping is ignored.
 
 The e-mail shows title, price, auction / buy-it-now, end time, the link, and **why** it matched
-(list entry, max price, the text found in the title).
+(list entry, **the Michel price from your list**, max price, the text found in the title).
 
 **Not found:** listings without a Michel number in the title, numbers without a Michel marker
 (could be a year or price), titles without a mint word.
