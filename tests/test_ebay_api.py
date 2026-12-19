@@ -17,12 +17,12 @@ class Resp:
 
 class FakeSession:
     """Answers GET with the given pages in order; records every request."""
-    def __init__(self, pages=(), token_status=200):
-        self.pages, self.calls, self.token_status = list(pages), [], token_status
+    def __init__(self, pages=(), token_status=200, error=None):
+        self.pages, self.calls, self.token_status, self.error = list(pages), [], token_status, error or {}
 
     def post(self, url, **k):
         self.calls.append(("POST", url, k))
-        return Resp(self.token_status, {"access_token": "T0K"} if self.token_status == 200 else {})
+        return Resp(self.token_status, {"access_token": "T0K"} if self.token_status == 200 else self.error)
 
     def get(self, url, **k):
         self.calls.append(("GET", url, k))
@@ -44,8 +44,11 @@ def test_token_ok_and_error_without_leaking(caplog):
     _, url, k = s.calls[0]
     assert url.endswith("/identity/v1/oauth2/token") and k["auth"] == ("ID", "SECRET")
     assert k["data"]["grant_type"] == "client_credentials"
-    with pytest.raises(EbayError, match="HTTP 401"):
-        get_token("ID", "SECRET", FakeSession(token_status=401))
+    with pytest.raises(EbayError, match=r"HTTP 401 \(invalid_client\)$"):
+        get_token("ID", "SECRET", FakeSession(token_status=401, error={"error": "invalid_client",
+                                                                       "error_description": "client authentication failed"}))
+    with pytest.raises(EbayError, match=r"HTTP 401$"):                  # anything but a plain code: not shown
+        get_token("ID", "SECRET", FakeSession(token_status=401, error={"error": "bad <b>stuff</b> SECRET"}))
     assert "SECRET" not in caplog.text and "T0K" not in caplog.text
 
 

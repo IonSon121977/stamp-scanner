@@ -110,11 +110,11 @@ def test_motifs_cheapest_50_per_theme_olympics_first():
     assert out[50]["price"] == 1.0 and out[-1]["price"] == pytest.approx(1.49)
 
 
-def test_europe_cheapest_100_total_and_needs_theme_word():
+def test_total_limit_cheapest_100_and_without_category_a_theme_word_is_needed():
     found = dict([item(i, f"Ungarn Fußball Satz ** {i}", 1 + i / 100, (None,)) for i in range(70)] +
                  [item(100 + i, f"Polen Olympia Satz ** {i}", 2 + i / 100, (None,)) for i in range(70)] +
                  [item(300, "Polen Radsport Satz **", 0.5, (None,))])
-    out = theme_matches(JOBS["europe"], CFG, found)
+    out = theme_matches(dict(JOBS["motifs"], limit={"total": 100}, exclude_countries=False), CFG, found)
     assert len(out) == 100 and "Radsport" not in " ".join(m["title"] for m in out)
     prices = [m["price"] for m in out]
     assert prices == sorted(prices) and prices[-1] < 2.31

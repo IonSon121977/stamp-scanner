@@ -11,7 +11,7 @@ from sslib.wantlist import load_csv
 
 CFG = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
 WORDS = compile_words(CFG)
-COUNTRY = CFG["jobs"][0]["country_words"]
+COUNTRY = ["rumänien", "romania"]          # the country check, where a job asks for it
 ENTRIES = load_csv(ROOT / "data" / "wantlist" / "romania.csv")
 
 
@@ -104,3 +104,8 @@ def test_find_refs_details():
 
 def test_ungebraucht_is_not_read_as_used():
     assert hits("Rumänien Mi 418 ungebraucht", 20) == [("418", "")]
+
+
+def test_no_country_words_means_no_country_check():
+    assert [e.michel for e, _ in match_listing("1932 Mi.Nr. 303-307 **", 5, ENTRIES, [], WORDS)] == ["303-307"]
+    assert match_listing("Bulgarien Mi.Nr. 303-307 **", 5, ENTRIES, COUNTRY, WORDS) == []

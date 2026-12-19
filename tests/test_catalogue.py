@@ -2,28 +2,10 @@
 
 import pytest
 
-from sslib.catalogue import compile_countries, country_of, load_countries, load_list, summary, wanted_entries
+from sslib.catalogue import load_countries, load_list, summary, wanted_entries
 
 COUNTRIES = load_countries()
-C = compile_countries(COUNTRIES)
 HEAD = "michel;title;price;michel_price;max_price;wanted\n"
-
-
-@pytest.mark.parametrize("title, key", [
-    ("Ungarn 1966 Fußball-WM England Mi. 2234-2241 **", "ungarn"),
-    ("Hungary 1966 World Cup set MNH", "ungarn"),
-    ("Deutsches Reich 1936 Olympia Berlin Mi. 609-616 **", "deutsches_reich"),
-    ("Berlin 1972 Olympia Mi. 421-424 **", "berlin"),
-    ("Türkisch-Zypern Fußball Satz **", "zypern_tuerkisch"),
-    ("Zypern 1984 Olympia Satz **", "zypern"),
-    ("Österreich 1964 Innsbruck Olympia Satz **", "oesterreich"),
-    ("UdSSR 1980 Olympia Moskau Block 140 **", "sowjetunion"),
-    ("Polen Mi. 1 ** Länderspiel gegen Ungarn", "polen"),
-    ("Somalia Fußball Satz **", None),
-    ("Fußball Satz **", None),
-])
-def test_country_is_the_first_named(title, key):
-    assert country_of(title, C) == key
 
 
 def test_wanted_rows_become_entries_with_1_euro_floor(tmp_path):
@@ -58,10 +40,10 @@ def test_summary(tmp_path):
     assert summary(tmp_path, COUNTRIES) == [{"country": "Hungary", "file": "ungarn.csv", "sets": 2, "wanted": 1}]
 
 
-def test_countries_file_covers_europe_and_has_search_names():
+def test_countries_file_covers_europe():
     for key in ("ungarn", "oesterreich", "tuerkei", "zypern", "sowjetunion", "jugoslawien", "ddr", "saarland",
                 "tschechoslowakei", "rumaenien", "belgien", "bosnien"):
-        assert COUNTRIES[key]["search"] and COUNTRIES[key]["words"]
+        assert COUNTRIES[key]["label"] and "category_id" in COUNTRIES[key]
 
 
 def test_catalogue_module_has_no_writer_for_the_lists():

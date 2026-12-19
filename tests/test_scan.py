@@ -63,6 +63,7 @@ ITEMS = [
     listing(2, "Rumänien Mi.Nr. 303-307 postfrisch **", 9.0),                 # too expensive
     listing(3, "Rumänien Mi.Nr. 320-328 gestempelt", 2.0),                     # used
     listing(4, "Rumänien Mi 336-338 *", 30.0, auction=True, bid=4.0),          # auction: bid counts
+    listing(5, "1934 Mi.Nr. 339-345 postfrisch", 3.0),                         # no country word
 ]
 
 
@@ -75,17 +76,18 @@ def run(items, env=ENV, now=NOW, mail=None, **kw):
 
 def test_matches_are_emailed_once_and_logged():
     code, mail, ebay, runs = run(ITEMS)
-    assert code == 0 and ebay.searches[:2] == [("47169", "Rumänien"), ("47169", "Romania")]
-    assert ("139790", "") in ebay.searches and ("162069", "") in ebay.searches
-    assert len([c for c, _ in ebay.searches if c == "4742"]) == 14        # football + Olympic words
+    mint = "(postfrisch, MNH, mint, ungebraucht)"
+    assert code == 0 and ebay.searches == [("47169", "(postfrisch, MNH, mint, ungebraucht, Falz)"),
+                                           ("139790", mint), ("162069", mint)]   # no wanted rows -> no search
     [(subject, html)] = mail.sent
-    assert subject == "[STAMPS] Romania: 2 new match(es)"
+    assert subject == "[STAMPS] Romania: 3 new match(es)"
+    assert "itm/5" in html                                    # no country name needed: the category decides
     assert "https://www.ebay.at/itm/1" in html and "https://www.ebay.at/itm/4" in html
     assert "itm/2" not in html and "itm/3" not in html
     assert "Mi.Nr. 303-307" in html and "max 6.00" in html and "Auction" in html
     r = runs["jobs"]["romania"]["runs"][0]
-    assert (r["status"], r["checked"], r["matches"], r["entries"], r["trigger"]) == ("ok", 4, 2, 94, "manual")
-    assert set(state.load_sent(state.SENT_F)["romania"]) == {"v1|1|0", "v1|4|0"}
+    assert (r["status"], r["checked"], r["matches"], r["entries"], r["trigger"]) == ("ok", 5, 3, 94, "manual")
+    assert set(state.load_sent(state.SENT_F)["romania"]) == {"v1|1|0", "v1|4|0", "v1|5|0"}
 
     code, mail, _, runs = run(ITEMS)                                  # same listings again
     assert mail.sent == [] and runs["jobs"]["romania"]["runs"][0]["matches"] == 0
@@ -118,7 +120,7 @@ def test_ebay_error_is_logged_and_warned_after_two_runs():
     r = runs["jobs"]["romania"]["runs"][0]
     assert r["status"] == "error" and "HTTP 401" in r["error"]
     code, mail, _, _ = run(ITEMS, token_status=401)
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 3 problem(s)"]      # one e-mail, all jobs
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 2 problem(s)"]      # one e-mail, all jobs
     code, mail, _, _ = run(ITEMS, token_status=401)
     assert mail.sent == []                                            # once per problem
     assert json.loads(health.HEALTH_F.read_text())["scopes"]["romania"][0]["key"] == "romania:error"
@@ -130,7 +132,7 @@ def test_zero_results_everywhere_is_a_health_issue():
     data = json.loads(health.HEALTH_F.read_text())
     assert [i["key"] for i in data["scopes"]["romania"]] == ["romania:no-results"]
     assert [i["key"] for i in data["scopes"]["motifs"]] == ["motifs:no-results"]
-    assert data["scopes"]["europe"] == []
+    assert data["scopes"]["wanted"] == []                     # nothing wanted -> nothing searched, no warning
 
 
 @pytest.mark.parametrize("utc_hour, month, runs_today, expected", [
@@ -192,47 +194,66 @@ def test_theme_jobs_end_to_end_one_email_each_grouped_by_theme():
              "139790": [listing(21, "Ungarn 1966 Fußball-WM Satz **", 3.0), both,
                         listing(22, "Nordkorea Fußball Satz **", 1.0),
                         listing(26, "Brasilien 1970 Pelé Satz **", 2.5)],      # category is enough
-             "162069": [listing(23, "DDR Olympia 1972 Block **", 4.5), both],
-             "4742": [listing(24, "Österreich 1964 Olympia Innsbruck Satz **", 1.5),
-                      listing(25, "Österreich Mi 1000 Fußball **", 1.0)]}
+             "162069": [listing(23, "DDR Olympia 1972 Block **", 4.5), both]}
     code, mail, _, runs = run(items)
     subjects = [s for s, _ in mail.sent]
-    assert subjects == ["[STAMPS] Motifs: Football + Olympic Games: 4 new match(es)",
-                        "[STAMPS] Europe: Football + Olympic Games: 1 new match(es)"]
+    assert subjects == ["[STAMPS] Motifs: Football + Olympic Games: 4 new match(es)"]
     html = mail.sent[0][1]
     assert html.index(">Olympics</td>") < html.index("itm/20") < html.index("itm/23") \
         < html.index(">Football</td>") < html.index("itm/26") < html.index("itm/21")
     assert "itm/22" not in html and "cheapest first" in html
     assert runs["jobs"]["motifs"]["runs"][0]["entries"] is None
-    assert runs["jobs"]["europe"]["runs"][0]["matches"] == 1
+    assert "europe" not in runs["jobs"]
 
 
-def test_wanted_rows_are_searched_and_the_lists_are_never_written():
+def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_never_written():
     from sslib import catalogue
     catalogue.CATALOGUE_DIR.mkdir()
-    lst = catalogue.CATALOGUE_DIR / "ungarn.csv"
+    lst = catalogue.CATALOGUE_DIR / "belgien.csv"
     text = ("michel;title;price;michel_price;max_price;wanted\n"
-            "2234-2241;Football;;12.00;;yes\n"          # 25 % = 3.00
+            "2814;Football;;12.00;;yes\n"               # 25 % = 3.00
             "2900;Sport;;;;yes\n"                       # wanted, but no price at all
             "3000-3004;Football;;;;\n")                 # not wanted
     lst.write_text(text, encoding="utf-8")
+    (catalogue.CATALOGUE_DIR / "bosnien.csv").write_text(   # Bosnia: Europe category + "Bosnien"
+        "michel;title;price;michel_price;max_price;wanted\n459;Football;;3.60;;yes\n", encoding="utf-8")
+    (catalogue.CATALOGUE_DIR / "ungarn.csv").write_text(    # wanted, but Hungary has no category yet
+        "michel;title;price;michel_price;max_price;wanted\n100;Football;;3.60;;yes\n", encoding="utf-8")
     new = "2026-12-18T07:00:00.000Z"
-    items = {"47169": [],
-             "4742": [listing(33, "Ungarn Mi. 2234-2241 ** Fußball", 2.9, created=new),
-                      listing(34, "Ungarn Mi. 2234-2241 * Falz", 1.0, created=new),
-                      listing(35, "Polen Mi. 2234-2241 ** Länderspiel gegen Ungarn", 1.0, created=new),
-                      listing(36, "Ungarn Mi. 3000-3004 ** Fußball", 9.0, created=new),
-                      listing(37, "Ungarn 1972 Radsport Mi. 2800-2805 postfrisch MW 12,-", 2.0, created=new)]}
+    items = {"47169": [listing(38, "Mi. 2814 ** Fußball", 1.0, created=new)],   # Romania category: not Belgium
+             "4744": [listing(33, "Belgien Mi. 2814 ** Fußball", 2.9, created=new),
+                      listing(34, "Belgien Mi. 2814 * Falz", 1.0, created=new),
+                      listing(35, "Mi. 2814 postfrisch", 3.0, created=new),             # no country word: ok
+                      listing(36, "Belgien Mi. 3000-3004 ** Fußball", 9.0, created=new),
+                      listing(37, "Belgien Mi. 2814 **", 3.01, created=new)],          # above max
+             "4742": [listing(39, "Bosnien Mi. 459 ** Fußball", 1.0, created=new),
+                      listing(40, "Bosnien Mi. 2814 **", 1.0, created=new)]}            # 2814 is Belgian
     _, mail, ebay, runs = run(items)
     assert lst.read_text(encoding="utf-8") == text                          # never written
-    assert sorted(p.name for p in catalogue.CATALOGUE_DIR.iterdir()) == ["ungarn.csv"]
-    assert ("4742", "Ungarn") in ebay.searches
+    assert ("4744", "(postfrisch, MNH, mint, ungebraucht)") in ebay.searches
+    assert ("4742", "Bosnien (postfrisch, MNH, mint, ungebraucht)") in ebay.searches
     wanted = [h for s, h in mail.sent if s.startswith("[STAMPS] Wanted")]
-    assert len(wanted) == 1 and "itm/33" in wanted[0]
-    assert all(f"itm/{i}" not in wanted[0] for i in (34, 35, 36, 37))
-    assert "Hungary 2234-2241" in wanted[0] and "max 3.00" in wanted[0]
-    assert any(s.startswith("[STAMPS] Europe") and "itm/33" in h for s, h in mail.sent)   # in both e-mails
+    assert len(wanted) == 1 and "itm/33" in wanted[0] and "itm/35" in wanted[0]
+    assert all(f"itm/{i}" not in wanted[0] for i in (34, 36, 37, 38, 40))
+    assert "itm/39" in wanted[0] and "Bosnia and Herzegovina 459" in wanted[0]
+    assert "Belgium 2814" in wanted[0] and "max 3.00" in wanted[0]
     r = runs["jobs"]["wanted"]["runs"][0]
-    assert r["entries"] == 1 and r["status"] == "error" and "2900: no max_price and no michel_price" in r["error"]
+    assert r["entries"] == 2 and r["status"] == "error"
+    assert "2900: no max_price and no michel_price" in r["error"]
+    assert "ungarn.csv: no eBay category_id" in r["error"] and "bosnien" not in r["error"]
     assert json.loads(catalogue.SUMMARY_F.read_text())["countries"] == [
-        {"country": "Hungary", "file": "ungarn.csv", "sets": 3, "wanted": 2}]
+        {"country": "Belgium", "file": "belgien.csv", "sets": 3, "wanted": 2},
+        {"country": "Bosnia and Herzegovina", "file": "bosnien.csv", "sets": 1, "wanted": 1},
+        {"country": "Hungary", "file": "ungarn.csv", "sets": 1, "wanted": 1}]
+
+
+def test_failed_health_email_is_tried_again_next_run():
+    run(ITEMS, token_status=401)
+    _, mail, _, _ = run(ITEMS, token_status=401, mail=Mail(ok=False))        # warning due, e-mail fails
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 2 problem(s)"]
+    assert json.loads(health.HEALTH_F.read_text())["alerted"] == {}
+    _, mail, _, _ = run(ITEMS, token_status=401)                              # sent now
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 2 problem(s)"]
+    assert set(json.loads(health.HEALTH_F.read_text())["alerted"]) == {"romania:error", "motifs:error"}
+    _, mail, _, _ = run(ITEMS, token_status=401)                              # and only once
+    assert mail.sent == []

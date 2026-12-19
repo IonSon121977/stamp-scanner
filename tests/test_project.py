@@ -26,20 +26,24 @@ def test_config_jobs_point_to_existing_want_lists():
     cfg = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
     assert cfg["marketplace"] == "EBAY_AT" and cfg["run_hour_vienna"] == 9
     jobs = {j["name"]: j for j in cfg["jobs"]}
-    assert set(jobs) == {"romania", "motifs", "europe", "wanted"}
-    assert jobs["wanted"]["type"] == "catalogue_wanted" and jobs["wanted"]["category_ids"] == "4742"
+    assert set(jobs) == {"romania", "motifs", "wanted"}                 # Europe removed
+    assert jobs["romania"]["searches"] == [
+        {"category_ids": "47169", "queries": ["(postfrisch, MNH, mint, ungebraucht, Falz)"]}]
+    assert jobs["motifs"]["searches"] == [
+        {"theme": "Football", "category_ids": "139790", "queries": ["(postfrisch, MNH, mint, ungebraucht)"]},
+        {"theme": "Olympics", "category_ids": "162069", "queries": ["(postfrisch, MNH, mint, ungebraucht)"]}]
+    assert jobs["wanted"]["type"] == "catalogue_wanted" and jobs["wanted"]["query"] == "(postfrisch, MNH, mint, ungebraucht)"
     assert cfg["theme_rules"]["theme_order"] == ["Olympics", "Football"]
-    assert not any("catalogue" in j or "email_themes" in j for j in cfg["jobs"])
-    assert [s["category_ids"] for s in jobs["romania"]["searches"]] == ["47169"]
-    assert [(s["theme"], s["category_ids"]) for s in jobs["motifs"]["searches"]] == [
-        ("Football", "139790"), ("Olympics", "162069")]
-    assert [s["category_ids"] for s in jobs["europe"]["searches"]] == ["4742"]
-    assert jobs["motifs"]["limit"] == {"per_theme": 50} and jobs["europe"]["limit"] == {"total": 100}
-    assert jobs["motifs"]["max_eur"] == jobs["europe"]["max_eur"] == 5.0
-    assert jobs["motifs"]["exclude_countries"] is True and jobs["europe"]["exclude_countries"] is False
-    for job in cfg["jobs"]:
-        if job["type"] == "wantlist":
-            assert (ROOT / job["wantlist"]).is_file() and job["country_words"]
+    assert jobs["motifs"]["limit"] == {"per_theme": 50} and jobs["motifs"]["max_eur"] == 5.0
+    assert jobs["motifs"]["exclude_countries"] is True
+    assert (ROOT / jobs["romania"]["wantlist"]).is_file()
+
+
+def test_country_categories():
+    countries = json.loads((ROOT / "config" / "countries.json").read_text(encoding="utf-8"))["countries"]
+    assert countries["rumaenien"]["category_id"] == "47169" and countries["belgien"]["category_id"] == "4744"
+    assert countries["bosnien"] == {"label": "Bosnia and Herzegovina", "category_id": "4742", "search": "Bosnien"}
+    assert all(set(c) - {"search"} == {"label", "category_id"} for c in countries.values())
 
 
 def test_dashboard_reads_run_log_and_health():
