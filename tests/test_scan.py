@@ -85,6 +85,7 @@ def test_matches_are_emailed_once_and_logged():
     assert "https://www.ebay.at/itm/1" in html and "https://www.ebay.at/itm/4" in html
     assert "itm/2" not in html and "itm/3" not in html
     assert "Mi.Nr. 303-307" in html and "max 6.00" in html and "Auction" in html
+    assert "303-307 · 50 Ani Societatea de Geografie · Michel 26.00 € · max 6.00 €" in html
     r = runs["jobs"]["romania"]["runs"][0]
     assert (r["status"], r["checked"], r["matches"], r["entries"], r["trigger"]) == ("ok", 5, 3, 94, "manual")
     assert set(state.load_sent(state.SENT_F)["romania"]) == {"v1|1|0", "v1|4|0", "v1|5|0"}
@@ -236,7 +237,7 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
     assert len(wanted) == 1 and "itm/33" in wanted[0] and "itm/35" in wanted[0]
     assert all(f"itm/{i}" not in wanted[0] for i in (34, 36, 37, 38, 40))
     assert "itm/39" in wanted[0] and "Bosnia and Herzegovina 459" in wanted[0]
-    assert "Belgium 2814" in wanted[0] and "max 3.00" in wanted[0]
+    assert "Belgium 2814 · Football · Michel 12.00 € · max 3.00 €" in wanted[0]
     r = runs["jobs"]["wanted"]["runs"][0]
     assert r["entries"] == 2 and r["status"] == "error"
     assert "2900: no max_price and no michel_price" in r["error"]

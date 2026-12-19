@@ -37,3 +37,14 @@ def test_sent_file_per_job_and_first_version_is_read(tmp_path):
     assert load_sent(f) == {"romania": {"v1|1|0": "2026-12-18"}}
     save_sent({"europe": {"b": "2026-12-18", "a": "2026-12-17"}, "romania": {}}, f)
     assert load_sent(f) == {"europe": {"a": "2026-12-17", "b": "2026-12-18"}, "romania": {}}
+
+
+def test_michel_price_text_for_the_email():
+    from dataclasses import replace
+
+    from sslib.scanner import michel_eur
+    from sslib.wantlist import Entry
+    e = Entry("Romania", "418", 418, 418, "", "", "", "Efigia", 20.0, 5.0, "list")
+    assert michel_eur(e) == "Michel 20.00 €"
+    assert michel_eur(replace(e, michel_eur=None)) == "Michel price -"
+    assert michel_eur(replace(e, michel_eur=0.0)) == "Michel 0.00 €"
