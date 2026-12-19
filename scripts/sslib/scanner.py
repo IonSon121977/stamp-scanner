@@ -75,8 +75,14 @@ def wantlist_matches(job: dict, cfg: dict, found: dict) -> tuple:
         hits = match_listing(item.get("title", ""), price, entries, job.get("country_words", []), words)
         if hits:
             matches.append(listing_row(item, price, [
-                f"{e.michel} · {e.description} · max {e.max_eur:.2f} € · title: “{text}”" for e, text in hits]))
+                f"{e.michel} · {e.description} · {michel_eur(e)} · max {e.max_eur:.2f} € · title: “{text}”"
+                for e, text in hits]))
     return len(entries), matches
+
+
+def michel_eur(e) -> str:
+    """The Michel price from the owner's list, for the e-mail."""
+    return f"Michel {e.michel_eur:.2f} €" if e.michel_eur is not None else "Michel price -"
 
 
 def theme_words(cfg: dict) -> Words:
@@ -116,7 +122,7 @@ def wanted_matches(entries: dict, cfg: dict, found: dict) -> list:
             hits = match_listing(title, price, entries[key], [], words)
             if hits:
                 matches.append(listing_row(item, price, [
-                    f"{countries[key]['label']} {e.michel} · {e.description} · max {e.max_eur:.2f} € · "
+                    f"{countries[key]['label']} {e.michel} · {e.description} · {michel_eur(e)} · max {e.max_eur:.2f} € · "
                     f"title: “{text}”" for e, text in hits]))
                 break
     return matches
