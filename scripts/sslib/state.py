@@ -59,8 +59,11 @@ def cutoff_for(runs: dict, job: str, margin_minutes: int):
     return None
 
 
-def scheduled_run_today(runs: dict, today_vienna: date) -> bool:
-    for j in runs.get("jobs", {}).values():
+def scheduled_run_today(runs: dict, today_vienna: date, jobs=None) -> bool:
+    """Did a scheduled run of one of `jobs` (None = any job) already happen today?"""
+    for name, j in runs.get("jobs", {}).items():
+        if jobs is not None and name not in jobs:
+            continue
         for r in j.get("runs", []):
             started = parse_utc(r.get("started"))
             if r.get("trigger") == "schedule" and started and vienna(started).date() == today_vienna:
