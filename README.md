@@ -1,7 +1,8 @@
 # stamp-scanner
 
-Searches **ebay.at** once a day (09:00 Vienna time) and e-mails direct links to new listings.
-No match, no e-mail. Every run is shown on the dashboard (GitHub Pages). One e-mail per job:
+Searches **ebay.at** once a day and e-mails direct links to new listings. No match, no e-mail.
+Every run is shown on the dashboard (GitHub Pages). **One GitHub workflow per job**, each with its
+own e-mail, log and "Run workflow" button: Romania 09:05, Motifs 09:20, Wanted 09:35 (Vienna).
 
 | job | ebay.at category | what | limit |
 |---|---|---|---|
@@ -101,7 +102,8 @@ Rows without a Michel number are skipped (the importer prints them).
    `EBAY_CLIENT_SECRET`, `EMAIL_FROM`, `EMAIL_PASSWORD`, `EMAIL_TO` (same e-mail values as
    Portfolio-Manager).
 3. Repo → Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
-4. Actions → "Stamp scan" → Run workflow (manual run, always runs) to check that it works.
+4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" → Run workflow (manual run, always
+   runs) to check that it works.
    The log shows HTTP status codes and counts only.
 
 ## Files

@@ -29,7 +29,8 @@ Contains no private data (no e-mail addresses, passwords or API keys).
 
 ## 2. What it does
 
-Once a day (09:00 Vienna) a GitHub Actions workflow searches **ebay.at** with the official
+Once a day **three GitHub Actions workflows — one per job, as the owner asked** — search
+**ebay.at** with the official
 **eBay Browse API** and e-mails links to new listings that match. No match → no e-mail. Every run
 is shown on a dashboard (GitHub Pages, `docs/`). Public repo. Built like the owner's
 Portfolio-Manager (scripts + JSON state in the repo + SMTP e-mail + GitHub Secrets).
@@ -119,7 +120,7 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
 | `data/wantlist/`, `data/catalogue/` | the owner's want lists (read only) |
 | `data/sent_items.json` | e-mailed item IDs per job (bot state) |
 | `docs/index.html` + `docs/data/{runs,health,catalogue}.json` | dashboard + bot state |
-| `.github/workflows/scan.yml` | cron 07:05 and 08:05 UTC, runs only the first at/after 09:00 Vienna, once a day; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
+| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml` | one workflow per job (`JOB=romania/motifs/wanted`), 15 min apart: 09:05 / 09:20 / 09:35 Vienna (crons at :05/:20/:35 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -154,10 +155,10 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 136 tests. `tests/conftest.py` fails any test that uses the network
+- `python -m pytest tests -q` — 138 tests. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file and `data/catalogue` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (75 mutations, all caught): a script with a list of
+- Mutation check used in the build session (79 mutations, all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.
