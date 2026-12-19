@@ -202,18 +202,9 @@
         {
           "category_ids": "47169",
           "queries": [
-            "Rumänien",
-            "Romania"
+            "(postfrisch, MNH, mint, ungebraucht, Falz)"
           ]
         }
-      ],
-      "country_words": [
-        "rumänien",
-        "rumaenien",
-        "romania",
-        "rumania",
-        "românia",
-        "roumanie"
       ]
     },
     {
@@ -228,41 +219,16 @@
       "searches": [
         {
           "theme": "Football",
-          "category_ids": "139790"
+          "category_ids": "139790",
+          "queries": [
+            "(postfrisch, MNH, mint, ungebraucht)"
+          ]
         },
         {
           "theme": "Olympics",
-          "category_ids": "162069"
-        }
-      ]
-    },
-    {
-      "name": "europe",
-      "label": "Europe: Football + Olympic Games",
-      "type": "theme",
-      "max_eur": 5.0,
-      "limit": {
-        "total": 100
-      },
-      "exclude_countries": false,
-      "searches": [
-        {
-          "category_ids": "4742",
+          "category_ids": "162069",
           "queries": [
-            "Fußball",
-            "Fussball",
-            "Football",
-            "Soccer",
-            "Weltmeisterschaft",
-            "Europameisterschaft",
-            "FIFA",
-            "UEFA",
-            "WM",
-            "EM",
-            "Olympia",
-            "Olympische",
-            "Olympic",
-            "Olympiade"
+            "(postfrisch, MNH, mint, ungebraucht)"
           ]
         }
       ]
@@ -271,7 +237,7 @@
       "name": "wanted",
       "label": "Wanted from country lists",
       "type": "catalogue_wanted",
-      "category_ids": "4742"
+      "query": "(postfrisch, MNH, mint, ungebraucht)"
     }
   ]
 }
