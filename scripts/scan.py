@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sslib.catalogue import save_summary  # noqa: E402
 from sslib.core import load_config, log, now_utc, vienna  # noqa: E402
 from sslib.ebay_api import EbayError, get_token, search_new  # noqa: E402
-from sslib.health import job_issues, notify_issues, update_health  # noqa: E402
+from sslib.health import job_issues, mark_alerted, notify_issues, update_health  # noqa: E402
 from sslib.html_email import matches_html  # noqa: E402
 from sslib.notify import send_email  # noqa: E402
 from sslib.scanner import scan_job  # noqa: E402
@@ -84,7 +84,8 @@ def main(now=None, env=None, session=None, sender=None) -> int:
         failed |= res["status"] != "ok"
         problems += res["health"]
     if problems:
-        notify_issues(problems, cfg, sender)                     # one e-mail for all jobs
+        if notify_issues(problems, cfg, sender):                 # one e-mail for all jobs
+            mark_alerted([i["key"] for i in problems], vienna(now).date())
 
     save_sent({name: prune_sent(ids, vienna(now).date(), cfg["keep_sent_days"]) for name, ids in sent.items()})
     save_runs(runs)
