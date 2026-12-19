@@ -4,6 +4,15 @@
       "label": "Romania",
       "runs": [
         {
+          "started": "2026-12-19T19:33:59+00:00",
+          "trigger": "manual",
+          "status": "email failed",
+          "entries": 94,
+          "checked": 2814,
+          "matches": 3,
+          "error": ""
+        },
+        {
           "started": "2026-12-19T19:18:57+00:00",
           "trigger": "manual",
           "status": "error",
@@ -26,6 +35,15 @@
     "motifs": {
       "label": "Motifs: Football + Olympic Games",
       "runs": [
+        {
+          "started": "2026-12-19T19:33:59+00:00",
+          "trigger": "manual",
+          "status": "email failed",
+          "entries": null,
+          "checked": 3999,
+          "matches": 100,
+          "error": ""
+        },
         {
           "started": "2026-12-19T19:18:57+00:00",
           "trigger": "manual",
@@ -50,6 +68,15 @@
       "label": "Europe: Football + Olympic Games",
       "runs": [
         {
+          "started": "2026-12-19T19:33:59+00:00",
+          "trigger": "manual",
+          "status": "email failed",
+          "entries": null,
+          "checked": 17497,
+          "matches": 100,
+          "error": ""
+        },
+        {
           "started": "2026-12-19T19:18:57+00:00",
           "trigger": "manual",
           "status": "error",
@@ -73,6 +100,15 @@
       "label": "Wanted from country lists",
       "runs": [
         {
+          "started": "2026-12-19T19:33:59+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 2,
+          "checked": 2000,
+          "matches": 0,
+          "error": ""
+        },
+        {
           "started": "2026-12-19T19:18:57+00:00",
           "trigger": "manual",
           "status": "error",
@@ -93,5 +129,5 @@
       ]
     }
   },
-  "updated": "2026-12-19T19:18:57+00:00"
+  "updated": "2026-12-19T19:33:59+00:00"
 }
