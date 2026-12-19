@@ -1,6 +1,6 @@
 """state.py -- what each job already e-mailed (data/sent_items.json: job -> item id -> date) and the
 run log for the dashboard (docs/data/runs.json). Per job, so a listing found by two jobs (e.g. a
-wanted set that is also a cheap Europe set) is in both e-mails, and each job sends it only once."""
+wanted set that is also a cheap motif set) is in both e-mails, and each job sends it only once."""
 
 from datetime import date, timedelta
 

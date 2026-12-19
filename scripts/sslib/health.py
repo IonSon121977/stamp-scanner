@@ -30,7 +30,9 @@ def job_issues(job: str, label: str, result: dict) -> list:
 def update_health(scope: str, issues: list, cfg: dict, sender=None, path=None, today: date = None,
                   notify: bool = True) -> list:
     """Record this run's issues for `scope`, e-mail newly persistent ones (notify=False: the caller
-    e-mails them, so several jobs give one e-mail). Returns the newly persistent ones."""
+    e-mails them, so several jobs give one e-mail, then calls mark_alerted). A problem counts as
+    e-mailed only when the e-mail was really sent, so a failed e-mail is tried again next run.
+    Returns the newly persistent ones."""
     path = path or HEALTH_F
     today_s = (today or date.today()).isoformat()
     data = load_json(path, {})
@@ -45,10 +47,9 @@ def update_health(scope: str, issues: list, cfg: dict, sender=None, path=None, t
     first_seen = {k: first_seen.get(k, today_s) for k in current}
 
     newly = [i for i in issues if streak.get(i["key"], 0) >= PERSIST_RUNS and i["key"] not in alerted]
-    if newly and notify:
-        notify_issues(newly, cfg, sender)
-    for i in newly:
-        alerted[i["key"]] = today_s
+    if newly and notify and notify_issues(newly, cfg, sender):
+        for i in newly:
+            alerted[i["key"]] = today_s
     for lst in scopes.values():
         for i in lst:
             i["since"] = first_seen[i["key"]]
@@ -62,7 +63,17 @@ def update_health(scope: str, issues: list, cfg: dict, sender=None, path=None, t
     return newly
 
 
-def notify_issues(issues: list, cfg: dict, sender=None) -> None:
+def mark_alerted(keys: list, today: date = None, path=None) -> None:
+    """Remember that these problems were e-mailed (after the caller's e-mail went out)."""
+    path = path or HEALTH_F
+    data = load_json(path, {})
+    alerted = data.setdefault("alerted", {})
+    for k in keys:
+        alerted[k] = (today or date.today()).isoformat()
+    save_json(path, data)
+
+
+def notify_issues(issues: list, cfg: dict, sender=None) -> bool:
     from .html_email import BASE
     from .notify import send_email
     sender = sender or send_email
@@ -71,4 +82,4 @@ def notify_issues(issues: list, cfg: dict, sender=None) -> None:
             f"Stamp scanner health warning</h1><ul style='padding-left:18px'>{rows}</ul>"
             f"<p style='color:#7d8fa8;font-size:11px'>You get this once per problem; it re-arms "
             f"when the problem has gone away.</p></div>")
-    sender(f"[STAMPS HEALTH] {len(issues)} problem(s)", html, cfg)
+    return bool(sender(f"[STAMPS HEALTH] {len(issues)} problem(s)", html, cfg))

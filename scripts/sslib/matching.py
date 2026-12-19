@@ -103,8 +103,9 @@ def compile_words(cfg: dict) -> Words:
 
 
 def title_ok(title: str, country_words: list, words: Words) -> bool:
+    """country_words empty = no country check (the eBay category already decides the country)."""
     low = title.lower()
-    return (any(c.lower() in low for c in country_words)
+    return ((not country_words or any(c.lower() in low for c in country_words))
             and words.mint.search(title) is not None and words.used.search(title) is None)
 
 

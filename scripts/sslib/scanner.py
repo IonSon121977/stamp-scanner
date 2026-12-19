@@ -4,7 +4,7 @@ Three kinds of job (config "type"):
   wantlist          -- match Michel numbers against the owner's list (matching.py)
   theme             -- mint sets of a theme, max price, cheapest first (theme.py)
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
-                       per country
+                       in each country's own ebay.at category
 """
 
 from .core import ROOT, log
@@ -72,7 +72,7 @@ def wantlist_matches(job: dict, cfg: dict, found: dict) -> tuple:
     matches = []
     for item, _ in found.values():
         price = item_price(item)
-        hits = match_listing(item.get("title", ""), price, entries, job["country_words"], words)
+        hits = match_listing(item.get("title", ""), price, entries, job.get("country_words", []), words)
         if hits:
             matches.append(listing_row(item, price, [
                 f"{e.michel} · {e.description} · max {e.max_eur:.2f} € · title: “{text}”" for e, text in hits]))
@@ -86,30 +86,39 @@ def theme_words(cfg: dict) -> Words:
 
 
 def wanted_job(job: dict) -> tuple:
-    """-> (job with one search per country that has wanted rows, {country: [Entry]}, problems)."""
+    """-> (job with one search per country that has wanted rows, in the country's own category,
+    {country: [Entry]}, problems). A country without category_id is reported and not searched."""
     from .catalogue import load_countries, wanted_entries
     countries = load_countries()
     entries, problems = wanted_entries(countries=countries)
-    searches = [{"category_ids": job["category_ids"], "queries": [countries[k]["search"]]} for k in sorted(entries)]
+    searches = []
+    for key in sorted(entries):
+        cat = countries[key].get("category_id")
+        if not cat:
+            problems.append(f"{key}.csv: no eBay category_id for {countries[key]['label']} in "
+                            f"config/countries.json - not searched")
+            del entries[key]
+            continue
+        word = countries[key].get("search", "")             # e.g. Bosnia: Europe category + "Bosnien"
+        query = f"{word} {job['query']}" if word else job["query"]
+        searches.append({"theme": key, "category_ids": cat, "queries": [query]})
     return dict(job, searches=searches), entries, problems
 
 
 def wanted_matches(entries: dict, cfg: dict, found: dict) -> list:
-    from .catalogue import compile_countries, country_of, load_countries
-    countries = load_countries()
-    compiled, words = compile_countries(countries), theme_words(cfg)
+    """The country of a listing is the country whose category search found it."""
+    from .catalogue import load_countries
+    countries, words = load_countries(), theme_words(cfg)
     matches = []
-    for item, _ in found.values():
+    for item, tags in found.values():
         title, price = item.get("title", ""), item_price(item)
-        key = country_of(title, compiled)
-        if key not in entries:
-            continue
-        names = [n.rstrip("*") for n in countries[key]["words"]]
-        hits = match_listing(title, price, entries[key], names, words)
-        if hits:
-            matches.append(listing_row(item, price, [
-                f"{countries[key]['label']} {e.michel} · {e.description} · max {e.max_eur:.2f} € · "
-                f"title: “{text}”" for e, text in hits]))
+        for key in sorted(t for t in tags if t in entries):
+            hits = match_listing(title, price, entries[key], [], words)
+            if hits:
+                matches.append(listing_row(item, price, [
+                    f"{countries[key]['label']} {e.michel} · {e.description} · max {e.max_eur:.2f} € · "
+                    f"title: “{text}”" for e, text in hits]))
+                break
     return matches
 
 

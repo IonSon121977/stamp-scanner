@@ -9,14 +9,14 @@ Columns (";"-separated, edit on GitHub):
   max_price     the owner's max price
   wanted        "yes" = search for this set
 Max price: max_price, else the Michel price under 2 EUR, else 25 % -- never under 1 EUR
-(wantlist.max_price). The country of a listing is the FIRST country named in its title.
+(wantlist.max_price). Each country is searched in its own ebay.at category
+(config/countries.json "category_id"), so the category decides the country of a listing.
 """
 
 import csv
 from pathlib import Path
 
 from .core import DATA_DIR, DOCS_DATA_DIR, ROOT, load_json, save_json
-from .matching import word_re
 from .wantlist import Entry, max_price, parse_michel
 
 CATALOGUE_DIR = DATA_DIR / "catalogue"
@@ -28,22 +28,6 @@ YES = {"yes", "ja", "y", "x", "1", "true"}
 # -- countries ----------------------------------------------------------------------------------
 def load_countries(path=None) -> dict:
     return load_json(path or COUNTRIES_F, {}).get("countries", {})
-
-
-def compile_countries(countries: dict) -> dict:
-    return {key: word_re(c["words"]) for key, c in countries.items()}
-
-
-def country_of(title: str, compiled: dict):
-    """The country named first in the title (longest name wins at the same place), or None."""
-    best = None
-    for key, rx in compiled.items():
-        m = rx.search(title)
-        if m:
-            cand = (m.start(), -(m.end() - m.start()), key)
-            if best is None or cand < best:
-                best = cand
-    return best[2] if best else None
 
 
 # -- reading the lists --------------------------------------------------------------------------

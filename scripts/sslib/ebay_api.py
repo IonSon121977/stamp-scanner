@@ -4,6 +4,7 @@ No scraping of eBay pages (forbidden by eBay's User Agreement). Logs show HTTP s
 counts only -- never the keys, the token or a response body.
 """
 
+import re
 import time
 
 import requests
@@ -31,11 +32,20 @@ def get_token(client_id: str, client_secret: str, session=None) -> str:
         raise EbayError(f"token request failed: {type(e).__name__}") from None
     log.info(f"  eBay token: HTTP {r.status_code}")
     if r.status_code != 200:
-        raise EbayError(f"token request failed: HTTP {r.status_code}")
+        raise EbayError(f"token request failed: HTTP {r.status_code}{_error_code(r)}")
     token = (r.json() or {}).get("access_token")
     if not token:
         raise EbayError("token response has no access_token")
     return token
+
+
+def _error_code(r) -> str:
+    """eBay's short error code (e.g. "invalid_client") -- only that word, never the rest of the reply."""
+    try:
+        code = (r.json() or {}).get("error")
+    except ValueError:
+        return ""
+    return f" ({code})" if isinstance(code, str) and re.fullmatch(r"[a-z_]{1,40}", code) else ""
 
 
 def _get(s, params: dict, headers: dict, tries: int = 2):
