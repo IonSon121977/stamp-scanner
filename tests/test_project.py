@@ -12,14 +12,19 @@ def test_every_module_is_at_most_400_lines():
     assert not big, f"split these modules: {big}"
 
 
-def test_scan_workflow():
-    wf = (ROOT / ".github" / "workflows" / "scan.yml").read_text(encoding="utf-8")
-    assert "cron: '5 7 * * *'" in wf and "cron: '5 8 * * *'" in wf
-    assert "workflow_dispatch" in wf and "github.event_name == 'workflow_dispatch' && '1'" in wf
-    for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
-        assert f"secrets.{secret}" in wf
-    assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
-    assert "data/catalogue" not in wf and "data/wantlist" not in wf          # the owner's lists: never committed by the bot
+def test_three_scan_workflows_one_per_job():
+    wfdir = ROOT / ".github" / "workflows"
+    assert sorted(p.name for p in wfdir.glob("scan*.yml")) == ["scan_motifs.yml", "scan_romania.yml", "scan_wanted.yml"]
+    for name, minute in (("romania", 5), ("motifs", 20), ("wanted", 35)):     # 15 minutes apart
+        wf = (wfdir / f"scan_{name}.yml").read_text(encoding="utf-8")
+        assert f"JOB:                {name}\n" in wf
+        assert f"cron: '{minute} 7 * * *'" in wf and f"cron: '{minute} 8 * * *'" in wf
+        assert "workflow_dispatch" in wf and "github.event_name == 'workflow_dispatch' && '1'" in wf
+        assert "group: stamp-scan-state" in wf and "cancel-in-progress: false" in wf
+        for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
+            assert f"secrets.{secret}" in wf
+        assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
+        assert "data/catalogue" not in wf and "data/wantlist" not in wf     # the owner's lists: never committed
 
 
 def test_config_jobs_point_to_existing_want_lists():

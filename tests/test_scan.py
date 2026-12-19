@@ -257,3 +257,22 @@ def test_failed_health_email_is_tried_again_next_run():
     assert set(json.loads(health.HEALTH_F.read_text())["alerted"]) == {"romania:error", "motifs:error"}
     _, mail, _, _ = run(ITEMS, token_status=401)                              # and only once
     assert mail.sent == []
+
+
+def test_job_setting_runs_only_that_job():
+    env = dict(ENV, JOB="motifs")
+    code, mail, ebay, runs = run(ITEMS, env=env)
+    assert code == 0 and {c for c, _ in ebay.searches} == {"139790", "162069"}
+    assert set(runs["jobs"]) == {"motifs"} and mail.sent == []          # Romania's matches: not this job
+    code, _, ebay, _ = run(ITEMS, env=dict(ENV, JOB="nonsense"))
+    assert code == 2 and ebay.searches == []
+
+
+def test_once_a_day_is_per_job():
+    sched = dict(ENV, FORCE_RUN="0")
+    run(ITEMS, env=dict(sched, JOB="romania"))                                # 09:05 Vienna
+    later = datetime(2026, 12, 18, 8, 20, tzinfo=timezone.utc)               # 09:20 Vienna
+    _, _, ebay, runs = run(ITEMS, env=dict(sched, JOB="motifs"), now=later)
+    assert {c for c, _ in ebay.searches} == {"139790", "162069"}             # Romania's run does not block it
+    _, _, ebay, _ = run(ITEMS, env=dict(sched, JOB="romania"), now=later)
+    assert ebay.searches == []                                               # Romania already ran today
