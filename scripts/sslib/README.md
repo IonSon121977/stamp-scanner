@@ -1,0 +1,16 @@
+# sslib – module map
+
+**Rule: new code gets its own module. A test fails if any module exceeds 400 lines.**
+
+| module | what it does |
+|---|---|
+| `core` | logging, paths, JSON helpers, config + e-mail secrets, Vienna time |
+| `ebay_api` | Browse API: application token, search newest first until the last run |
+| `wantlist` | Excel import, max-price rule (with the 1 EUR floor), want-list CSV |
+| `matching` | Michel / Block references in titles, mint / used words, match against the want list |
+| `scanner` | one job: search every category / query, skip already e-mailed, match |
+| `theme` | theme jobs: mint sets, lots, excluded countries, theme, cheapest N |
+| `catalogue` | the owner's country want lists (read only), countries, wanted rows, dashboard counts |
+| `state` | e-mailed item IDs, run log (dashboard), "new since" time, once-a-day check |
+| `notify`, `html_email` | SMTP sending (same setup as Portfolio-Manager), match e-mail HTML |
+| `health` | eBay errors / 0 results: dashboard + e-mail once after 2 runs in a row |

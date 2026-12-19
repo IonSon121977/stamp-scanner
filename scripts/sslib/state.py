@@ -1,0 +1,68 @@
+"""state.py -- what each job already e-mailed (data/sent_items.json: job -> item id -> date) and the
+run log for the dashboard (docs/data/runs.json). Per job, so a listing found by two jobs (e.g. a
+wanted set that is also a cheap Europe set) is in both e-mails, and each job sends it only once."""
+
+from datetime import date, timedelta
+
+from .core import DATA_DIR, DOCS_DATA_DIR, load_json, parse_utc, save_json, vienna
+
+SENT_F = DATA_DIR / "sent_items.json"
+RUNS_F = DOCS_DATA_DIR / "runs.json"
+
+
+# -- listings already e-mailed: job -> {item id -> date first e-mailed} -------------------------
+def load_sent(path=None) -> dict:
+    data = load_json(path or SENT_F, {})
+    if any(isinstance(v, str) for v in data.values()):          # first version: one flat list (Romania)
+        data = {"romania": {k: v for k, v in data.items() if isinstance(v, str)}}
+    return data
+
+
+def mark_sent(sent: dict, item_ids, day: date) -> None:
+    for i in item_ids:
+        sent.setdefault(i, day.isoformat())
+
+
+def prune_sent(sent: dict, today: date, keep_days: int) -> dict:
+    oldest = (today - timedelta(days=keep_days)).isoformat()
+    return {k: v for k, v in sent.items() if v >= oldest}
+
+
+def save_sent(sent: dict, path=None) -> None:
+    save_json(path or SENT_F, {job: dict(sorted(ids.items())) for job, ids in sorted(sent.items())})
+
+
+# -- run log ------------------------------------------------------------------------------------
+def load_runs(path=None) -> dict:
+    return load_json(path or RUNS_F, {"jobs": {}})
+
+
+def record_run(runs: dict, job: str, label: str, record: dict, keep: int) -> None:
+    j = runs.setdefault("jobs", {}).setdefault(job, {"label": label, "runs": []})
+    j["label"] = label
+    j["runs"] = ([record] + j["runs"])[:keep]
+    runs["updated"] = record["started"]
+
+
+def save_runs(runs: dict, path=None) -> None:
+    save_json(path or RUNS_F, runs)
+
+
+def cutoff_for(runs: dict, job: str, margin_minutes: int):
+    """Listings created before this are not new. From the last run that searched AND e-mailed
+    without error, so a failed run's listings are looked at again. None = first run."""
+    for r in (runs.get("jobs", {}).get(job) or {}).get("runs", []):
+        if r.get("status") == "ok":
+            started = parse_utc(r.get("started"))
+            if started:
+                return started - timedelta(minutes=margin_minutes)
+    return None
+
+
+def scheduled_run_today(runs: dict, today_vienna: date) -> bool:
+    for j in runs.get("jobs", {}).values():
+        for r in j.get("runs", []):
+            started = parse_utc(r.get("started"))
+            if r.get("trigger") == "schedule" and started and vienna(started).date() == today_vienna:
+                return True
+    return False

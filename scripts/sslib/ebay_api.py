@@ -1,0 +1,85 @@
+"""ebay_api.py -- official eBay Browse API: application token + keyword search, newest first.
+
+No scraping of eBay pages (forbidden by eBay's User Agreement). Logs show HTTP status codes and
+counts only -- never the keys, the token or a response body.
+"""
+
+import time
+
+import requests
+
+from .core import log, parse_utc
+
+TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
+SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
+SCOPE = "https://api.ebay.com/oauth/api_scope"
+RETRY_STATUS = (429, 500, 502, 503, 504)
+
+
+class EbayError(Exception):
+    pass
+
+
+def get_token(client_id: str, client_secret: str, session=None) -> str:
+    if not client_id or not client_secret:
+        raise EbayError("EBAY_CLIENT_ID / EBAY_CLIENT_SECRET missing (GitHub Secret)")
+    s = session or requests.Session()
+    try:
+        r = s.post(TOKEN_URL, auth=(client_id, client_secret), timeout=30,
+                   data={"grant_type": "client_credentials", "scope": SCOPE})
+    except requests.RequestException as e:
+        raise EbayError(f"token request failed: {type(e).__name__}") from None
+    log.info(f"  eBay token: HTTP {r.status_code}")
+    if r.status_code != 200:
+        raise EbayError(f"token request failed: HTTP {r.status_code}")
+    token = (r.json() or {}).get("access_token")
+    if not token:
+        raise EbayError("token response has no access_token")
+    return token
+
+
+def _get(s, params: dict, headers: dict, tries: int = 2):
+    for attempt in range(1, tries + 1):
+        try:
+            r = s.get(SEARCH_URL, params=params, headers=headers, timeout=30)
+        except requests.RequestException as e:
+            if attempt == tries:
+                raise EbayError(f"search failed: {type(e).__name__}") from None
+        else:
+            if r.status_code == 200:
+                return r
+            if r.status_code not in RETRY_STATUS or attempt == tries:
+                raise EbayError(f"search failed: HTTP {r.status_code}")
+        time.sleep(3)
+
+
+def search_new(token: str, query: str, category: str, cfg: dict, cutoff=None, session=None,
+               job: str = "") -> tuple:
+    """Listings in `category` (with keywords `query`; "" = the whole category), newest first,
+    until one was created before `cutoff` (or max_pages is reached).
+    Returns (items, {"total": n, "pages": p})."""
+    s = session or requests.Session()
+    headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": cfg["marketplace"]}
+    params = {"category_ids": category, "sort": "newlyListed", "limit": cfg["page_limit"]}
+    if query:
+        params["q"] = query
+    items, pages, offset, total = [], 0, 0, 0
+    while pages < cfg["max_pages"]:
+        r = _get(s, dict(params, offset=offset), headers)
+        pages += 1
+        data = r.json() or {}
+        total = data.get("total", 0) or 0
+        batch = data.get("itemSummaries") or []
+        older = False
+        for it in batch:
+            created = parse_utc(it.get("itemCreationDate"))
+            if cutoff is not None and created is not None and created < cutoff:
+                older = True
+                break
+            items.append(it)
+        log.info(f"  [{job}] '{query}' in {category} page {pages}: HTTP {r.status_code}, {len(batch)} listings "
+                 f"(eBay total {total})")
+        if older or not batch or not data.get("next"):
+            break
+        offset += len(batch)
+    return items, {"total": total, "pages": pages}
