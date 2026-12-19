@@ -1,1 +1,95 @@
-
+country;michel;from;to;kind;variant;extra;description;michel_eur;max_eur;max_source
+Romania;303-307;303;307;;;;50 Ani Societatea de Geografie;26.00;6.00;list
+Romania;320-328;320;328;;;;Regele Mihai I copil;26.00;6.00;list
+Romania;336-338;336;338;;;;C. Raiu - Posta Aeriana;22.00;6.00;list
+Romania;339-345;339;345;;;;50 Ani de la unirea Dobrogei;25.00;6.00;list
+Romania;356-360;356;360;;;;Regele Mihai I copil;30.00;6.00;list
+Romania;361-371;361;371;;;;Regele Mihai supratipar;35.00;6.00;list
+Romania;372-374X;372;374;;X;;C Raiu cu supratipar filigran vertical;360.00;11.00;list
+Romania;372-374Y;372;374;;Y;;C Raiu cu supratipar;65.00;15.00;list
+Romania;375-385;375;385;;;;CAROL II FILIGRAN PTT (UZUALE);55.00;15.00;list
+Romania;406-412;406;412;;;;7v Centenarul Armatei Romane;85.00;20.00;list
+Romania;402-405;402;405;;;;4v SEMICENTENARUL MARINEI ROMANE;90.00;20.00;list
+Romania;397-401;397;401;;;;5v Semicentenarul Regatului;80.00;20.00;list
+Romania;418;418;418;;;;Efigia celor trei regi;20.00;20.00;list
+Romania;419-423;419;423;;;;5v Vederi (posta aeriana);50.00;20.00;list
+Romania;425-434;425;434;;;;10v REGELE CAROL II UZUALE FILIGRAN;450.00;110.00;list
+Romania;437-442;437;442;;;;6v Jamboreea Nationala Sibiu;110.00;20.00;list
+Romania;Block 1;1;1;Block;;;EFIRO Colita Nedantelata;90.00;20.00;list
+Romania;457;457;457;;;;1v 30 de ani de la inaugurarea Palatului P.T.T.;22.00;5.00;list
+Romania;468-473;468;473;;;;6v Jamboreea Nationala Mamaia;110.00;20.00;list
+Romania;484-488;484;488;;;;6v Ziua urcarii pe tron (cercetasi);75.00;15.00;list
+Romania;BL3;3;3;Block;;;Colita Centenarul Nasterii (25b,50b,…) nedant;10.00;2.00;list
+Romania;BL5;5;5;Block;;;Colita CEntenarul Nasterii (2L,7L,…) nedant;10.00;2.00;list
+Romania;BL7;7;7;Block;;;Colita CEntenarul Nasterii (3L, 4L,) nedant;10.00;2.00;list
+Romania;BL9;9;9;Block;;;Colita Straja Tarii nedantelat (25b,50b,…);30.00;7.00;list
+Romania;BL10;10;10;Block;;;Colita Straja Tarii dantelat (25b,50b,…);25.00;7.00;list
+Romania;BL11;11;11;Block;;;Colita Straja Tarii nedantelat (2L,7L,…);85.00;14.00;list
+Romania;BL12;12;12;Block;;;Colita Straja Tarii dantelat (2L,7L,…);40.00;10.00;list
+Romania;BL13;13;13;Block;;;Colita Straja Tarii nedantelat (3L,4L,…);100.00;20.00;list
+Romania;BL14;14;14;Block;;;Colita Straja Tarii dantelat (3L,4L,…);25.00;5.00;list
+Romania;BL 15;15;15;Block;;;Mota;120.00;20.00;list
+Romania;749-751;749;751;;;;3v Basarabia;12.00;4.00;list
+Romania;BL 21;21;21;Block;;;Colita Consiliu Patronaj;25.00;5.00;list
+Romania;817-820;817;820;;;;4v Asitenta PTT cu supratipar negru;25.00;5.00;list
+Romania;864-866;864;866;;;;Bloc 4v Confederatia Generala a Muncii (Marx, Engels,…) nedantelat;150.00;30.00;list
+Romania;867-873;867;873;;;;7v Munca PTT Heliogravura;30.00;6.00;list
+Romania;867-873;867;873;Kleinbogen;;;Kleinbogen Munca PTT Heliogravura;140.00;11.00;list
+Romania;884;884;884;;;;1v Sportul - Posta Aeriana;30.00;6.00;list
+Romania;885-896;885;896;;;;12v Apararea patriotica hartie alba;150.00;20.00;list
+Romania;917-920;917;920;;;;Conferinta mondiala sindicala Paris;100.00;20.00;list
+Romania;1040;1040;1040;;;;1v Confederatia generala a muncii 1100L Posta Aeriana;1.00;1.00;michel<2
+Romania;1062-1064;1062;1064;;;;3v Ziua muncii;1.50;1.50;michel<2
+Romania;1066-1076;1066;1076;;;;11v Uzuale Mihai;20.00;5.00;25%
+Romania;1106-1116;1106;1116;;;;11v Mihai I vederi - supratipar R.P.R.;36.00;9.00;25%
+Romania;1121-1124;1121;1124;;;;4v 1 mai;19.00;4.75;25%
+Romania;1161x;1161;1161;;x;;Minicoala Al doilea Congres;180.00;45.00;25%
+Romania;1162-1164;1162;1164;;;;3v Posta aeriana;7.50;1.88;25%
+Romania;1171-1176;1171;1176;;;;6v Organizatia Sportului Romanesc;75.00;18.75;25%
+Romania;1226-1228;1226;1228;;;;3v Un an de la infiintarea Organizatiei de Pionieri;9.00;2.25;25%
+Romania;1225A;1225;1225;;A;;1v Posta Aeriana - 30L rosu brun;2.00;1.00;25%, min 1€
+Romania;1417;1417;1417;;;;1v Centenarul teatrului National;5.00;1.25;25%
+Romania;1418-1420;1418;1420;;;;3v Al 3lea Congres al Sindicatelor;5.00;1.25;25%
+Romania;1421;1421;1421;;;;1v Al XX-lea congres al Ceferistilor;4.00;1.00;25%
+Romania;1428;1428;1428;;;;1v Karl Max;5.00;1.25;25%
+Romania;1425-1427;1425;1427;;;;3v Pionieri;12.00;3.00;25%
+Romania;1430-1434;1430;1434;;;;5v Uzuale Arta populara;28.00;7.00;25%
+Romania;1435-1438;1435;1438;;;;4v Al IV-lea Festival Mondial al Tineretului si Studentilor;17.00;4.25;25%
+Romania;1450-1453;1450;1453;;;;4v Aviatia sportiva;48.00;12.00;25%
+Romania;1442;1442;1442;;;;1v 60 ani Wladimir Majakowski;3.50;1.00;25%, min 1€
+Romania;1443;1443;1443;;;;1v Ziua minerului;5.50;1.38;25%
+Romania;1445-1448;1445;1448;;;;4v Semicentenarul Palatului Postelor;7.50;1.88;25%
+Romania;1454-1455;1454;1455;;;;2v Ziua prieteniei romano-sovietice;4.20;1.05;25%
+Romania;1458;1458;1458;;;;1v Ciprian Porumbescu;12.00;3.00;25%
+Romania;1463;1463;1463;;;;1v Lenin;3.00;1.00;25%, min 1€
+Romania;1464-1466;1464;1466;;;;3v Luna Padurii;15.00;3.75;25%
+Romania;1467-1471;1467;1471;;;;5v Case de odihna;19.00;4.75;25%
+Romania;1472;1472;1472;;;;1v 10 ani moartea lui Octav Bancila;6.00;1.50;25%
+Romania;1474-1476;1474;1476;;;;3v Pionieri;5.50;1.38;25%
+Romania;1478;1478;1478;;;;1v Ziua minerului;4.00;1.00;25%
+Romania;1480;1480;1480;;;;1v Ziua marinei;2.50;1.00;25%, min 1€
+Romania;1481-1482;1481;1482;;;;2v 5 ani construirea caselor de ajutor reciproc;1.80;1.80;michel<2
+Romania;1483;1483;1483;;;;1v Ziua copilului;2.00;1.00;25%, min 1€
+Romania;1484-1487;1484;1487;;;;4v Decada culturii;6.50;1.62;25%
+Romania;1489;1489;1489;;;;1v Conferinta internationala a muncitorilor Industria chimica;3.50;1.00;25%, min 1€
+Romania;1491;1491;1491;;;;1v Theodor Neculita;3.00;1.00;25%, min 1€
+Romania;1494;1494;1494;;;;1v Tatarescu;3.60;1.00;25%, min 1€
+Romania;1492-1493;1492;1493;;;;2v Luna prieteniei romano sovietice;2.50;1.00;25%, min 1€
+Romania;1495;1495;1495;;;;1v Barbu Iscovescu;5.00;1.25;25%
+Romania;1647-1654 Zf;1647;1654;;;Zf;8v Flora carpatina cu vigneta;70.00;17.50;25%
+Romania;1658-1661;1658;1661;;;;4v Al IV-lea festival al Tineretului;5.50;1.38;25%
+Romania;1658-1661 Zf;1658;1661;;;Zf;4v Al IV-lea festival al Tineretului;8.00;2.00;25%
+Romania;1674-1676;1674;1676;;;;3v 40 de ani de la revolutia socialista;3.00;1.00;25%, min 1€
+Romania;1677-1689 Zf;1677;1689;;;Zf;Sateliti ai pamantului - tete-beche (bloc de 6);75.00;18.75;25%
+Romania;1694-1696;1694;1696;;;;3v 10 ani de la proclamarea RPR;3.50;1.00;25%, min 1€
+Romania;1701-1705;1701;1705;;;;5v Scriitori romani;6.00;1.50;25%
+Romania;1721-1730;1721;1730;;;;10v Ciuperci comestibile;20.00;5.00;25%
+Romania;1717-1720;1717;1720;;;;4v Sateliti artificiali ai Pamantului cu supratipar Bruxelles;60.00;15.00;25%
+Romania;1738A-1749A;1738;1749;;A;;12v Costume nationale dantelat;14.00;3.50;25%
+Romania;1738A-1749A Zf;1738;1749;;A;Zf;12v Costume nationale dantelat cu vigneta;15.00;3.75;25%
+Romania;1738B-1749B;1738;1749;;B;;12v Costume nationale nedantelat;40.00;10.00;25%
+Romania;1738B-1749B Zf;1738;1749;;B;Zf;12v Costume nationale nedantelat cu vigneta;40.00;10.00;25%
+Romania;1763;1763;1763;;;;1v Centenarul unirii;2.50;1.00;25%, min 1€
+Romania;Bl 42;42;42;Block;;;Colita 10 ani comert filatelic cu supratipar;220.00;55.00;25%
+Romania;1792;1792;1792;;;;1v A 15a aniversare elib Romaniei;1.00;1.00;michel<2
+Romania;Bl 44;44;44;Block;;;Colita Vlad Tepes;200.00;50.00;25%
