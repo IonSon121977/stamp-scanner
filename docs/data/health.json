@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T19:16:05+00:00",
+  "updated": "2026-12-19T19:18:57+00:00",
   "scopes": {
     "romania": [
       {
@@ -35,16 +35,21 @@
     ]
   },
   "streak": {
-    "wanted:error": 1,
-    "romania:error": 1,
-    "europe:error": 1,
-    "motifs:error": 1
+    "wanted:error": 2,
+    "europe:error": 2,
+    "romania:error": 2,
+    "motifs:error": 2
   },
-  "alerted": {},
+  "alerted": {
+    "romania:error": "2026-12-19",
+    "motifs:error": "2026-12-19",
+    "europe:error": "2026-12-19",
+    "wanted:error": "2026-12-19"
+  },
   "first_seen": {
     "wanted:error": "2026-12-19",
-    "romania:error": "2026-12-19",
     "europe:error": "2026-12-19",
+    "romania:error": "2026-12-19",
     "motifs:error": "2026-12-19"
   }
 }

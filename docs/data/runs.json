@@ -4,6 +4,15 @@
       "label": "Romania",
       "runs": [
         {
+          "started": "2026-12-19T19:18:57+00:00",
+          "trigger": "manual",
+          "status": "error",
+          "entries": 94,
+          "checked": 0,
+          "matches": 0,
+          "error": "search Rumänien in 47169: token request failed: HTTP 401; search Romania in 47169: token request failed: HTTP 401"
+        },
+        {
           "started": "2026-12-19T19:16:04+00:00",
           "trigger": "manual",
           "status": "error",
@@ -17,6 +26,15 @@
     "motifs": {
       "label": "Motifs: Football + Olympic Games",
       "runs": [
+        {
+          "started": "2026-12-19T19:18:57+00:00",
+          "trigger": "manual",
+          "status": "error",
+          "entries": null,
+          "checked": 0,
+          "matches": 0,
+          "error": "search (all) in 139790: token request failed: HTTP 401; search (all) in 162069: token request failed: HTTP 401"
+        },
         {
           "started": "2026-12-19T19:16:04+00:00",
           "trigger": "manual",
@@ -32,6 +50,15 @@
       "label": "Europe: Football + Olympic Games",
       "runs": [
         {
+          "started": "2026-12-19T19:18:57+00:00",
+          "trigger": "manual",
+          "status": "error",
+          "entries": null,
+          "checked": 0,
+          "matches": 0,
+          "error": "search Fußball in 4742: token request failed: HTTP 401; search Fussball in 4742: token request failed: HTTP 401; search Football in 4742: token request failed: HTTP 401; search Soccer in 4742: token request failed: HTTP 401; search Weltmeisterschaft in 4742: token request failed: HTTP 401; search Eu"
+        },
+        {
           "started": "2026-12-19T19:16:04+00:00",
           "trigger": "manual",
           "status": "error",
@@ -46,6 +73,15 @@
       "label": "Wanted from country lists",
       "runs": [
         {
+          "started": "2026-12-19T19:18:57+00:00",
+          "trigger": "manual",
+          "status": "error",
+          "entries": 2,
+          "checked": 0,
+          "matches": 0,
+          "error": "search Belgien in 4742: token request failed: HTTP 401"
+        },
+        {
           "started": "2026-12-19T19:16:04+00:00",
           "trigger": "manual",
           "status": "error",
@@ -57,5 +93,5 @@
       ]
     }
   },
-  "updated": "2026-12-19T19:16:04+00:00"
+  "updated": "2026-12-19T19:18:57+00:00"
 }
