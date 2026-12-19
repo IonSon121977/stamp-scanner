@@ -109,6 +109,15 @@
       "label": "Wanted from country lists",
       "runs": [
         {
+          "started": "2026-12-19T20:42:38+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 4,
+          "checked": 1,
+          "matches": 0,
+          "error": ""
+        },
+        {
           "started": "2026-12-19T19:33:59+00:00",
           "trigger": "manual",
           "status": "ok",
@@ -138,5 +147,5 @@
       ]
     }
   },
-  "updated": "2026-12-19T20:22:08+00:00"
+  "updated": "2026-12-19T20:42:38+00:00"
 }
