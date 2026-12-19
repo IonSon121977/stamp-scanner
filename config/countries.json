@@ -1,1 +1,547 @@
-
+{
+ "_note": "European countries / stamp areas for data/catalogue. words: names in titles (* = word starts with). search: query used for wanted sets. The FIRST country named in a title decides.",
+ "countries": {
+  "aland": {
+   "label": "Åland",
+   "words": [
+    "Aland",
+    "Åland"
+   ],
+   "search": "Aland"
+  },
+  "albanien": {
+   "label": "Albania",
+   "words": [
+    "Albanien",
+    "Albania",
+    "Shqip*"
+   ],
+   "search": "Albanien"
+  },
+  "andorra": {
+   "label": "Andorra",
+   "words": [
+    "Andorra"
+   ],
+   "search": "Andorra"
+  },
+  "belgien": {
+   "label": "Belgium",
+   "words": [
+    "Belgien",
+    "Belgium",
+    "Belgique",
+    "België"
+   ],
+   "search": "Belgien"
+  },
+  "berlin": {
+   "label": "Berlin (West)",
+   "words": [
+    "Berlin"
+   ],
+   "search": "Berlin"
+  },
+  "bosnien": {
+   "label": "Bosnia and Herzegovina",
+   "words": [
+    "Bosnien*",
+    "Bosnia*",
+    "Herzeg*"
+   ],
+   "search": "Bosnien"
+  },
+  "bulgarien": {
+   "label": "Bulgaria",
+   "words": [
+    "Bulgarien",
+    "Bulgaria",
+    "Bulgarie"
+   ],
+   "search": "Bulgarien"
+  },
+  "daenemark": {
+   "label": "Denmark",
+   "words": [
+    "Dänemark",
+    "Daenemark",
+    "Denmark",
+    "Danmark"
+   ],
+   "search": "Dänemark"
+  },
+  "ddr": {
+   "label": "East Germany (DDR)",
+   "words": [
+    "DDR",
+    "GDR",
+    "East Germany"
+   ],
+   "search": "DDR"
+  },
+  "deutsches_reich": {
+   "label": "German Reich",
+   "words": [
+    "Deutsches Reich",
+    "Dt. Reich",
+    "Drittes Reich"
+   ],
+   "search": "Deutsches Reich"
+  },
+  "deutschland": {
+   "label": "Germany (Bund)",
+   "words": [
+    "BRD",
+    "Bund",
+    "Deutschland",
+    "Germany",
+    "Bundesrepublik"
+   ],
+   "search": "BRD"
+  },
+  "estland": {
+   "label": "Estonia",
+   "words": [
+    "Estland",
+    "Estonia",
+    "Eesti"
+   ],
+   "search": "Estland"
+  },
+  "faeroeer": {
+   "label": "Faroe Islands",
+   "words": [
+    "Färöer",
+    "Faeroeer",
+    "Faroe*",
+    "Føroyar"
+   ],
+   "search": "Färöer"
+  },
+  "finnland": {
+   "label": "Finland",
+   "words": [
+    "Finnland",
+    "Finland",
+    "Suomi"
+   ],
+   "search": "Finnland"
+  },
+  "frankreich": {
+   "label": "France",
+   "words": [
+    "Frankreich",
+    "France"
+   ],
+   "search": "Frankreich"
+  },
+  "gibraltar": {
+   "label": "Gibraltar",
+   "words": [
+    "Gibraltar"
+   ],
+   "search": "Gibraltar"
+  },
+  "griechenland": {
+   "label": "Greece",
+   "words": [
+    "Griechenland",
+    "Greece",
+    "Hellas"
+   ],
+   "search": "Griechenland"
+  },
+  "grossbritannien": {
+   "label": "Great Britain",
+   "words": [
+    "Großbritannien",
+    "Grossbritannien",
+    "Great Britain",
+    "GB",
+    "United Kingdom",
+    "UK"
+   ],
+   "search": "Großbritannien"
+  },
+  "guernsey": {
+   "label": "Guernsey",
+   "words": [
+    "Guernsey"
+   ],
+   "search": "Guernsey"
+  },
+  "irland": {
+   "label": "Ireland",
+   "words": [
+    "Irland",
+    "Ireland",
+    "Eire",
+    "Éire"
+   ],
+   "search": "Irland"
+  },
+  "island": {
+   "label": "Iceland",
+   "words": [
+    "Island",
+    "Iceland",
+    "Ísland"
+   ],
+   "search": "Island"
+  },
+  "isle_of_man": {
+   "label": "Isle of Man",
+   "words": [
+    "Isle of Man",
+    "Insel Man"
+   ],
+   "search": "Isle of Man"
+  },
+  "italien": {
+   "label": "Italy",
+   "words": [
+    "Italien",
+    "Italy",
+    "Italia"
+   ],
+   "search": "Italien"
+  },
+  "jersey": {
+   "label": "Jersey",
+   "words": [
+    "Jersey"
+   ],
+   "search": "Jersey"
+  },
+  "jugoslawien": {
+   "label": "Yugoslavia",
+   "words": [
+    "Jugoslawien",
+    "Yugoslavia",
+    "Jugoslavija"
+   ],
+   "search": "Jugoslawien"
+  },
+  "kosovo": {
+   "label": "Kosovo",
+   "words": [
+    "Kosovo"
+   ],
+   "search": "Kosovo"
+  },
+  "kroatien": {
+   "label": "Croatia",
+   "words": [
+    "Kroatien",
+    "Croatia",
+    "Hrvatska"
+   ],
+   "search": "Kroatien"
+  },
+  "lettland": {
+   "label": "Latvia",
+   "words": [
+    "Lettland",
+    "Latvia",
+    "Latvija"
+   ],
+   "search": "Lettland"
+  },
+  "liechtenstein": {
+   "label": "Liechtenstein",
+   "words": [
+    "Liechtenstein"
+   ],
+   "search": "Liechtenstein"
+  },
+  "litauen": {
+   "label": "Lithuania",
+   "words": [
+    "Litauen",
+    "Lithuania",
+    "Lietuva"
+   ],
+   "search": "Litauen"
+  },
+  "luxemburg": {
+   "label": "Luxembourg",
+   "words": [
+    "Luxemburg",
+    "Luxembourg"
+   ],
+   "search": "Luxemburg"
+  },
+  "malta": {
+   "label": "Malta",
+   "words": [
+    "Malta"
+   ],
+   "search": "Malta"
+  },
+  "moldawien": {
+   "label": "Moldova",
+   "words": [
+    "Moldawien",
+    "Moldau",
+    "Moldova"
+   ],
+   "search": "Moldawien"
+  },
+  "monaco": {
+   "label": "Monaco",
+   "words": [
+    "Monaco"
+   ],
+   "search": "Monaco"
+  },
+  "montenegro": {
+   "label": "Montenegro",
+   "words": [
+    "Montenegro",
+    "Crna Gora"
+   ],
+   "search": "Montenegro"
+  },
+  "niederlande": {
+   "label": "Netherlands",
+   "words": [
+    "Niederlande",
+    "Netherlands",
+    "Nederland",
+    "Holland"
+   ],
+   "search": "Niederlande"
+  },
+  "nordmazedonien": {
+   "label": "North Macedonia",
+   "words": [
+    "Nordmazedonien",
+    "Mazedonien",
+    "Makedonien",
+    "Macedonia",
+    "North Macedonia"
+   ],
+   "search": "Mazedonien"
+  },
+  "norwegen": {
+   "label": "Norway",
+   "words": [
+    "Norwegen",
+    "Norway",
+    "Norge"
+   ],
+   "search": "Norwegen"
+  },
+  "oesterreich": {
+   "label": "Austria",
+   "words": [
+    "Österreich",
+    "Oesterreich",
+    "Austria"
+   ],
+   "search": "Österreich"
+  },
+  "polen": {
+   "label": "Poland",
+   "words": [
+    "Polen",
+    "Poland",
+    "Polska"
+   ],
+   "search": "Polen"
+  },
+  "portugal": {
+   "label": "Portugal",
+   "words": [
+    "Portugal"
+   ],
+   "search": "Portugal"
+  },
+  "rumaenien": {
+   "label": "Romania",
+   "words": [
+    "Rumänien",
+    "Rumaenien",
+    "Romania",
+    "Rumania",
+    "România"
+   ],
+   "search": "Rumänien"
+  },
+  "russland": {
+   "label": "Russia",
+   "words": [
+    "Russland",
+    "Russia",
+    "Rossija"
+   ],
+   "search": "Russland"
+  },
+  "saarland": {
+   "label": "Saarland",
+   "words": [
+    "Saar*"
+   ],
+   "search": "Saarland"
+  },
+  "san_marino": {
+   "label": "San Marino",
+   "words": [
+    "San Marino"
+   ],
+   "search": "San Marino"
+  },
+  "schweden": {
+   "label": "Sweden",
+   "words": [
+    "Schweden",
+    "Sweden",
+    "Sverige"
+   ],
+   "search": "Schweden"
+  },
+  "schweiz": {
+   "label": "Switzerland",
+   "words": [
+    "Schweiz",
+    "Switzerland",
+    "Helvetia",
+    "Suisse"
+   ],
+   "search": "Schweiz"
+  },
+  "serbien": {
+   "label": "Serbia",
+   "words": [
+    "Serbien",
+    "Serbia",
+    "Srbija"
+   ],
+   "search": "Serbien"
+  },
+  "slowakei": {
+   "label": "Slovakia",
+   "words": [
+    "Slowakei",
+    "Slovakia",
+    "Slovensko"
+   ],
+   "search": "Slowakei"
+  },
+  "slowenien": {
+   "label": "Slovenia",
+   "words": [
+    "Slowenien",
+    "Slovenia",
+    "Slovenija"
+   ],
+   "search": "Slowenien"
+  },
+  "sowjetunion": {
+   "label": "Soviet Union",
+   "words": [
+    "Sowjetunion",
+    "UdSSR",
+    "USSR",
+    "CCCP",
+    "SU"
+   ],
+   "search": "Sowjetunion"
+  },
+  "spanien": {
+   "label": "Spain",
+   "words": [
+    "Spanien",
+    "Spain",
+    "España",
+    "Espana"
+   ],
+   "search": "Spanien"
+  },
+  "tschechien": {
+   "label": "Czech Republic",
+   "words": [
+    "Tschechien",
+    "Czech Republic",
+    "Czechia",
+    "Česko"
+   ],
+   "search": "Tschechien"
+  },
+  "tschechoslowakei": {
+   "label": "Czechoslovakia",
+   "words": [
+    "Tschechoslowakei",
+    "CSSR",
+    "ČSSR",
+    "CSR",
+    "Czechoslovakia"
+   ],
+   "search": "Tschechoslowakei"
+  },
+  "tuerkei": {
+   "label": "Turkey",
+   "words": [
+    "Türkei",
+    "Tuerkei",
+    "Turkey",
+    "Türkiye"
+   ],
+   "search": "Türkei"
+  },
+  "ukraine": {
+   "label": "Ukraine",
+   "words": [
+    "Ukraine",
+    "Ukraina"
+   ],
+   "search": "Ukraine"
+  },
+  "ungarn": {
+   "label": "Hungary",
+   "words": [
+    "Ungarn",
+    "Hungary",
+    "Magyar*"
+   ],
+   "search": "Ungarn"
+  },
+  "vatikan": {
+   "label": "Vatican",
+   "words": [
+    "Vatikan",
+    "Vatican",
+    "Vaticano"
+   ],
+   "search": "Vatikan"
+  },
+  "weissrussland": {
+   "label": "Belarus",
+   "words": [
+    "Weißrussland",
+    "Weissrussland",
+    "Belarus"
+   ],
+   "search": "Weißrussland"
+  },
+  "zypern": {
+   "label": "Cyprus",
+   "words": [
+    "Zypern",
+    "Cyprus",
+    "Kypros"
+   ],
+   "search": "Zypern"
+  },
+  "zypern_tuerkisch": {
+   "label": "Turkish Cyprus",
+   "words": [
+    "Türkisch-Zypern",
+    "Türkisch Zypern",
+    "Turkish Cyprus",
+    "KKTC"
+   ],
+   "search": "Türkisch-Zypern"
+  }
+ }
+}
