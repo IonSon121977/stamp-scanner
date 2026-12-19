@@ -1,6 +1,7 @@
-"""scan.py -- the daily run (GitHub Actions, 09:00 Vienna; manual runs with FORCE_RUN=1).
+"""scan.py -- the daily run (GitHub Actions; manual runs with FORCE_RUN=1).
 
-For every job in config/scanner.json: search ebay.at, match new listings against the job's want
+One workflow per job: JOB=romania / motifs / wanted runs only that job (no JOB = all jobs).
+For the job(s) in config/scanner.json: search ebay.at, match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
 """
 
@@ -20,13 +21,13 @@ from sslib.state import (cutoff_for, load_runs, load_sent, mark_sent, prune_sent
                          record_run, save_runs, save_sent, scheduled_run_today)
 
 
-def should_run(now, runs: dict, cfg: dict, forced: bool) -> bool:
-    """Scheduled runs fire at 07:05 and 08:05 UTC; only the first one at or after 09:00 Vienna
-    time works (summer and winter), and only once a day."""
+def should_run(now, runs: dict, cfg: dict, forced: bool, jobs=None) -> bool:
+    """Each workflow fires twice a day (summer / winter time); only the first run at or after
+    09:00 Vienna time works, and only once a day per job."""
     if forced:
         return True
     v = vienna(now)
-    return v.hour >= cfg["run_hour_vienna"] and not scheduled_run_today(runs, v.date())
+    return v.hour >= cfg["run_hour_vienna"] and not scheduled_run_today(runs, v.date(), jobs)
 
 
 def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: str,
@@ -63,8 +64,14 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     sender = sender or send_email
     cfg = load_config(env=env)
     forced = env.get("FORCE_RUN") == "1"
+    wanted_jobs = [j.strip() for j in env.get("JOB", "").split(",") if j.strip()]
+    unknown = sorted(set(wanted_jobs) - {j["name"] for j in cfg["jobs"]})
+    if unknown:
+        log.error(f"Unknown job(s) in JOB: {', '.join(unknown)}")
+        return 2
+    jobs = [j for j in cfg["jobs"] if not wanted_jobs or j["name"] in wanted_jobs]
     runs = load_runs()
-    if not should_run(now, runs, cfg, forced):
+    if not should_run(now, runs, cfg, forced, [j["name"] for j in jobs]):
         log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
         return 0
     sent = load_sent()
@@ -75,7 +82,7 @@ def main(now=None, env=None, session=None, sender=None) -> int:
         token, token_error = None, str(e)
 
     failed, problems = False, []
-    for job in cfg["jobs"]:
+    for job in jobs:
         def search(q, category, cutoff, _job=job["name"]):
             if token_error:
                 raise EbayError(token_error)
