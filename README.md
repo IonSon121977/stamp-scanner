@@ -1,1 +1,122 @@
 # stamp-scanner
+
+Searches **ebay.at** once a day (09:00 Vienna time) and e-mails direct links to new listings.
+No match, no e-mail. Every run is shown on the dashboard (GitHub Pages). One e-mail per job:
+
+| job | ebay.at category | what | limit |
+|---|---|---|---|
+| `romania` | 47169 Briefmarken aus Rumänien | sets on the want list, at or under their max price | - |
+| `motifs` | 139790 Fußball motifs, 162069 Olympic Games motifs | mint sets ≤ 5 €, no mass-issue countries | 50 cheapest per theme |
+| `europe` | 4742 Briefmarken aus Europa, football / Olympic words | mint sets ≤ 5 € | 100 cheapest |
+| `wanted` | 4742, one search per country with wanted rows | rows marked wanted in the country lists | - |
+
+The jobs only **read** your lists; they never write to them. Each job remembers what it
+e-mailed, so a listing found by two jobs is in both e-mails, once each.
+
+Built like Portfolio-Manager: Python scripts run by GitHub Actions, state as JSON in the repo,
+e-mail via SMTP, credentials in GitHub Secrets. Uses only the official **eBay Browse API**
+(scraping eBay pages is forbidden by eBay's User Agreement). Free: public repo, free eBay
+developer account.
+
+## How a listing matches (job "romania")
+
+1. Searches `Rumänien` and `Romania` in the Romania stamps category of ebay.at, newest first. Only
+   listings created since the last successful run are checked (1 hour overlap); listings already
+   e-mailed are skipped. The first run checks up to 2,000 listings per search.
+2. The title must name the country, have a mint word (`**`, `*`, postfrisch, MNH, ungebraucht,
+   Falz, ...) and no used / cover word (gestempelt, used, `o`, FDC, Brief, ...).
+3. A Michel reference in the title (after `Mi`, `Mi.Nr.`, `MiNr`, `Michel`, `Michel-Nr.`, or
+   `Block` / `Bl.`) must be **exactly** the set's range: complete set, no single stamps, no bigger
+   lots. Spellings: `303-307`, `303/307`, `303-07`, `303 bis 307`, lists `303-307, 320-328`.
+4. Variant letter (X/Y, A/B, x) must be the same; `Kleinbogen` and `Zf` / Zierfeld must be in the
+   title exactly when the entry has them; Block entries match only Block references.
+5. Price in EUR (current bid for auctions) at or under the entry's max price. Shipping is ignored.
+
+The e-mail shows title, price, auction / buy-it-now, end time, the link, and **why** it matched
+(list entry, max price, the text found in the title).
+
+**Not found:** listings without a Michel number in the title, numbers without a Michel marker
+(could be a year or price), titles without a country name or a mint word.
+
+## How a listing matches (jobs "motifs" and "europe")
+
+Words are in `config/scanner.json` → `theme_rules` (a trailing `*` means "word starts with").
+1. Mint: `**`, `*`, postfrisch, MNH, ungebraucht; excluded: Falz / MH / MLH and the used words.
+2. A set: Satz, kompl., Serie, Set, Block / Bl., "4v" / "4 Werte" (2 or more), or a Michel
+   range / Block number. Single stamps are not sets.
+3. Not a lot: Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte.
+4. `motifs` only: no excluded country in the title (North Korea, Laos, Djibouti, ... see config;
+   a general list of mass-issue countries, not an official one). Titles naming no country are kept.
+5. Theme: in `motifs` the category decides (Football / Olympics); in `europe` a football or
+   Olympic word in the title. Both -> Olympics.
+6. Price in EUR (current bid for auctions) ≤ 5 €. Cheapest first, then the limit.
+
+## Country want lists (`data/catalogue/<country>.csv`)
+
+Your own lists, one per European country (file names: `config/countries.json`, e.g.
+`belgien.csv`, `bosnien.csv`). Typed in by you, or from photos of your Michel pages.
+**The scanner only reads them**; the daily run never changes or commits these files.
+
+| column | meaning |
+|---|---|
+| `michel` | `2234-2241`, `1738A-1749A`, `Block 54` |
+| `title` | Football / Olympic Games / ... (shown in the e-mail) |
+| `price` | not used by the scanner |
+| `michel_price` | catalogue value (** column) |
+| `max_price` | your max price |
+| `wanted` | `yes` = search for this set (job `wanted`) |
+
+Edit the CSV on GitHub (`;`-separated, `4,50` or `4.50`). A wanted row without `max_price` uses
+the Romania rule; a wanted row with neither price is shown as an error on the dashboard. The
+**first** country named in a listing's title decides which list it is checked against.
+The `wanted` job finds listings **new since its last run**, like every job: listings that were
+already online when you marked a row are not found.
+
+## Want list
+
+`data/wantlist/romania.csv` (`;`-separated, opens in Excel), made from the owner's Excel list:
+
+    python scripts/import_wantlist.py LIST.xls --country Romania
+
+The country's CSV is replaced completely. Max price per row: the "Max Price to buy" column;
+if empty, the Michel price when it is under 2 EUR; otherwise 25 % of the Michel price.
+**A max price under 1 EUR becomes 1 EUR** (all want lists, your own max prices included).
+Rows without a Michel number are skipped (the importer prints them).
+**The repo is public: the want list, max prices and the dashboard are visible to anyone.**
+
+## Setup (once)
+
+1. eBay: create a free account at developer.ebay.com, create a **Production** keyset
+   (App ID = Client ID, Cert ID = Client Secret).
+2. Repo → Settings → Secrets and variables → Actions → add `EBAY_CLIENT_ID`,
+   `EBAY_CLIENT_SECRET`, `EMAIL_FROM`, `EMAIL_PASSWORD`, `EMAIL_TO` (same e-mail values as
+   Portfolio-Manager).
+3. Repo → Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
+4. Actions → "Stamp scan" → Run workflow (manual run, always runs) to check that it works.
+   The log shows HTTP status codes and counts only.
+
+## Files
+
+| path | what |
+|---|---|
+| `scripts/scan.py` | daily run |
+| `scripts/import_wantlist.py` | Excel → want-list CSV |
+| `scripts/sslib/` | library, one module per concern (max 400 lines, enforced by a test) |
+| `config/scanner.json` | marketplace, words, theme rules, jobs (categories, limits, max price) |
+| `data/wantlist/*.csv` | want lists |
+| `data/sent_items.json` | eBay item IDs already e-mailed (kept 120 days) |
+| `docs/index.html`, `docs/data/runs.json`, `docs/data/health.json` | dashboard, run log, problems |
+
+Health: an eBay error, or 0 listings for every search of a job, is e-mailed once when it
+happens in 2 runs in a row (all jobs' new problems in one e-mail) and shown on the dashboard.
+
+Tests: `python -m pytest tests -q`. Tests never use the network or the real state files.
+
+## Not verified yet (check with the first manual run)
+
+developer.ebay.com and api.ebay.com could not be reached when this was built. To confirm:
+the category IDs (taken from the owner's ebay.at links: 47169, 139790, 162069, 4742) and a
+search with a category but no keywords, `X-EBAY-C-MARKETPLACE-ID: EBAY_AT`, `sort=newlyListed`,
+`limit=200`, the `itemCreationDate` field in search results, the daily call limit and whether
+production Browse API use needs extra approval. Matching tests use invented titles in ebay.at
+style; replace them with real seller titles from the first runs.
