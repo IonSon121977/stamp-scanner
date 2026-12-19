@@ -1,0 +1,96 @@
+"""scan.py -- the daily run (GitHub Actions, 09:00 Vienna; manual runs with FORCE_RUN=1).
+
+For every job in config/scanner.json: search ebay.at, match new listings against the job's want
+list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from sslib.catalogue import save_summary  # noqa: E402
+from sslib.core import load_config, log, now_utc, vienna  # noqa: E402
+from sslib.ebay_api import EbayError, get_token, search_new  # noqa: E402
+from sslib.health import job_issues, notify_issues, update_health  # noqa: E402
+from sslib.html_email import matches_html  # noqa: E402
+from sslib.notify import send_email  # noqa: E402
+from sslib.scanner import scan_job  # noqa: E402
+from sslib.state import (cutoff_for, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
+                         record_run, save_runs, save_sent, scheduled_run_today)
+
+
+def should_run(now, runs: dict, cfg: dict, forced: bool) -> bool:
+    """Scheduled runs fire at 07:05 and 08:05 UTC; only the first one at or after 09:00 Vienna
+    time works (summer and winter), and only once a day."""
+    if forced:
+        return True
+    v = vienna(now)
+    return v.hour >= cfg["run_hour_vienna"] and not scheduled_run_today(runs, v.date())
+
+
+def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: str,
+            sender) -> dict:
+    cutoff = cutoff_for(runs, job["name"], cfg["new_listing_margin_minutes"])
+    log.info(f"[{job['name']}] new listings since: {cutoff.isoformat() if cutoff else 'first run (all)'}")
+    try:
+        result = scan_job(job, cfg, search, sent, cutoff)
+    except Exception as e:                      # keep the other jobs and the run log going
+        result = {"entries": 0, "checked": 0, "matches": [], "errors": [f"{type(e).__name__}: {e}"[:200]],
+                  "totals": {}, "queries": []}
+    status = "error" if result["errors"] else "ok"
+    if result["matches"]:
+        subject = f"[STAMPS] {job['label']}: {len(result['matches'])} new match(es)"
+        note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first." if job["type"] == "theme"
+                else "Prices at or under your max price.")
+        html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note)
+        if sender(subject, html, cfg):
+            mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
+        else:
+            status = "email failed"
+    record_run(runs, job["name"], job["label"], {
+        "started": now.isoformat(timespec="seconds"), "trigger": trigger, "status": status,
+        "entries": result["entries"], "checked": result["checked"], "matches": len(result["matches"]),
+        "error": "; ".join(result["errors"])[:300]}, cfg["keep_runs"])
+    newly = update_health(job["name"], job_issues(job["name"], job["label"], result), cfg, sender,
+                          today=vienna(now).date(), notify=False)
+    return dict(result, status=status, health=newly)
+
+
+def main(now=None, env=None, session=None, sender=None) -> int:
+    env = os.environ if env is None else env
+    now = now or now_utc()
+    sender = sender or send_email
+    cfg = load_config(env=env)
+    forced = env.get("FORCE_RUN") == "1"
+    runs = load_runs()
+    if not should_run(now, runs, cfg, forced):
+        log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
+        return 0
+    sent = load_sent()
+    try:
+        token, token_error = get_token(env.get("EBAY_CLIENT_ID", ""), env.get("EBAY_CLIENT_SECRET", ""),
+                                       session), None
+    except EbayError as e:
+        token, token_error = None, str(e)
+
+    failed, problems = False, []
+    for job in cfg["jobs"]:
+        def search(q, category, cutoff, _job=job["name"]):
+            if token_error:
+                raise EbayError(token_error)
+            return search_new(token, q, category, cfg, cutoff, session, _job)
+        res = run_job(job, cfg, search, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender)
+        failed |= res["status"] != "ok"
+        problems += res["health"]
+    if problems:
+        notify_issues(problems, cfg, sender)                     # one e-mail for all jobs
+
+    save_sent({name: prune_sent(ids, vienna(now).date(), cfg["keep_sent_days"]) for name, ids in sent.items()})
+    save_runs(runs)
+    save_summary(now.isoformat(timespec="seconds"))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
