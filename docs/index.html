@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stamp scanner</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #0f1724; color: #f0f2f5; margin: 0; padding: 24px; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  .sub { color: #9fb0c8; font-size: 13px; margin: 0 0 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #26344a; }
+  th { color: #9fb0c8; font-weight: normal; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: #6fd08c; } .bad { color: #ff8a80; } .warn { color: #ffbf00; }
+  .health { background: #3a2a00; border: 1px solid #ffbf00; padding: 10px 14px; border-radius: 6px; margin-bottom: 18px; }
+  .err { color: #9fb0c8; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stamp scanner</h1>
+  <p class="sub" id="updated">Loading…</p>
+  <div id="health"></div>
+  <div id="jobs"></div>
+</main>
+<script>
+const fmt = iso => iso ? new Date(iso).toLocaleString("de-AT", {timeZone: "Europe/Vienna",
+  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "-";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cls = st => st === "ok" ? "ok" : "bad";
+
+async function load(name, fallback) {
+  try { const r = await fetch(name + "?t=" + Date.now()); return r.ok ? await r.json() : fallback; }
+  catch (e) { return fallback; }
+}
+
+(async () => {
+  const runs = await load("data/runs.json", {jobs: {}});
+  const health = await load("data/health.json", {});
+  const cat = await load("data/catalogue.json", {countries: []});
+  document.getElementById("updated").textContent =
+    "Daily run at 09:00 Vienna time on ebay.at · last update " + fmt(runs.updated) + " (Vienna time)";
+
+  const issues = Object.values(health.scopes || {}).flat();
+  if (issues.length) {
+    document.getElementById("health").innerHTML = '<div class="health"><b class="warn">Problems</b><ul>' +
+      issues.map(i => `<li>${esc(i.message)} <span class="err">(since ${esc(i.since)})</span></li>`).join("") + "</ul></div>";
+  }
+
+  const jobs = Object.entries(runs.jobs || {});
+  if (!jobs.length) {
+    document.getElementById("jobs").innerHTML = "<p>No run yet.</p>";
+    return;
+  }
+  let html = "<h2>Jobs</h2><table><tr><th>Job</th><th>Last run</th><th>Status</th>" +
+    '<th class="num">Wanted sets</th><th class="num">New listings checked</th><th class="num">Matches</th></tr>';
+  for (const [, j] of jobs) {
+    const r = j.runs[0] || {};
+    html += `<tr><td>${esc(j.label)}</td><td>${fmt(r.started)}</td><td class="${cls(r.status)}">${esc(r.status)}</td>` +
+      `<td class="num">${r.entries ?? "-"}</td><td class="num">${r.checked ?? "-"}</td><td class="num">${r.matches ?? "-"}</td></tr>`;
+  }
+  html += "</table>";
+  for (const [, j] of jobs) {
+    html += `<h2>${esc(j.label)} – run history</h2><table><tr><th>Run</th><th>Trigger</th><th>Status</th>` +
+      '<th class="num">Checked</th><th class="num">Matches</th><th>Error</th></tr>';
+    for (const r of j.runs) {
+      html += `<tr><td>${fmt(r.started)}</td><td>${esc(r.trigger)}</td><td class="${cls(r.status)}">${esc(r.status)}</td>` +
+        `<td class="num">${r.checked}</td><td class="num">${r.matches}</td><td class="err">${esc(r.error)}</td></tr>`;
+    }
+    html += "</table>";
+  }
+  if ((cat.countries || []).length) {
+    html += '<h2>Your country want lists (data/catalogue)</h2><p class="err">Read only by the scanner. ' +
+      'Mark a row wanted (and a max price) in the CSV to search for it.</p><table><tr><th>Country</th>' +
+      '<th>File</th><th class="num">Sets</th><th class="num">Wanted</th></tr>';
+    for (const c of cat.countries) {
+      html += `<tr><td>${esc(c.country)}</td><td>${esc(c.file)}</td><td class="num">${c.sets}</td>` +
+        `<td class="num">${c.wanted}</td></tr>`;
+    }
+    html += "</table>";
+  }
+  document.getElementById("jobs").innerHTML = html;
+})();
+</script>
+</body>
+</html>
