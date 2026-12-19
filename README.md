@@ -5,10 +5,13 @@ No match, no e-mail. Every run is shown on the dashboard (GitHub Pages). One e-m
 
 | job | ebay.at category | what | limit |
 |---|---|---|---|
-| `romania` | 47169 Briefmarken aus Rumänien | sets on the want list, at or under their max price | - |
+| `romania` | 47169 Briefmarken aus Rumänien | sets on the Romania want list, at or under their max price | - |
 | `motifs` | 139790 Fußball motifs, 162069 Olympic Games motifs | mint sets ≤ 5 €, no mass-issue countries | 50 cheapest per theme |
-| `europe` | 4742 Briefmarken aus Europa, football / Olympic words | mint sets ≤ 5 € | 100 cheapest |
-| `wanted` | 4742, one search per country with wanted rows | rows marked wanted in the country lists | - |
+| `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
+
+Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
+in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
+`Falz`. eBay ignores symbols, so a title with only `**` and none of these words is not found.
 
 The jobs only **read** your lists; they never write to them. Each job remembers what it
 e-mailed, so a listing found by two jobs is in both e-mails, once each.
@@ -20,11 +23,12 @@ developer account.
 
 ## How a listing matches (job "romania")
 
-1. Searches `Rumänien` and `Romania` in the Romania stamps category of ebay.at, newest first. Only
+1. Searches the Romania stamps category of ebay.at for the mint words, newest first. Only
    listings created since the last successful run are checked (1 hour overlap); listings already
    e-mailed are skipped. The first run checks up to 2,000 listings per search.
-2. The title must name the country, have a mint word (`**`, `*`, postfrisch, MNH, ungebraucht,
-   Falz, ...) and no used / cover word (gestempelt, used, `o`, FDC, Brief, ...).
+2. The title must have a mint word (`**`, `*`, postfrisch, MNH, ungebraucht, Falz, ...) and no
+   used / cover word (gestempelt, used, `o`, FDC, Brief, ...). The country is not checked in the
+   title: the category decides it.
 3. A Michel reference in the title (after `Mi`, `Mi.Nr.`, `MiNr`, `Michel`, `Michel-Nr.`, or
    `Block` / `Bl.`) must be **exactly** the set's range: complete set, no single stamps, no bigger
    lots. Spellings: `303-307`, `303/307`, `303-07`, `303 bis 307`, lists `303-307, 320-328`.
@@ -36,19 +40,18 @@ The e-mail shows title, price, auction / buy-it-now, end time, the link, and **w
 (list entry, max price, the text found in the title).
 
 **Not found:** listings without a Michel number in the title, numbers without a Michel marker
-(could be a year or price), titles without a country name or a mint word.
+(could be a year or price), titles without a mint word.
 
-## How a listing matches (jobs "motifs" and "europe")
+## How a listing matches (job "motifs")
 
 Words are in `config/scanner.json` → `theme_rules` (a trailing `*` means "word starts with").
 1. Mint: `**`, `*`, postfrisch, MNH, ungebraucht; excluded: Falz / MH / MLH and the used words.
 2. A set: Satz, kompl., Serie, Set, Block / Bl., "4v" / "4 Werte" (2 or more), or a Michel
    range / Block number. Single stamps are not sets.
 3. Not a lot: Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte.
-4. `motifs` only: no excluded country in the title (North Korea, Laos, Djibouti, ... see config;
+4. No excluded country in the title (North Korea, Laos, Djibouti, ... see config;
    a general list of mass-issue countries, not an official one). Titles naming no country are kept.
-5. Theme: in `motifs` the category decides (Football / Olympics); in `europe` a football or
-   Olympic word in the title. Both -> Olympics.
+5. Theme: the category decides (Football / Olympics); found in both -> Olympics.
 6. Price in EUR (current bid for auctions) ≤ 5 €. Cheapest first, then the limit.
 
 ## Country want lists (`data/catalogue/<country>.csv`)
@@ -67,8 +70,14 @@ Your own lists, one per European country (file names: `config/countries.json`, e
 | `wanted` | `yes` = search for this set (job `wanted`) |
 
 Edit the CSV on GitHub (`;`-separated, `4,50` or `4.50`). A wanted row without `max_price` uses
-the Romania rule; a wanted row with neither price is shown as an error on the dashboard. The
-**first** country named in a listing's title decides which list it is checked against.
+the Romania rule; a wanted row with neither price is shown as an error on the dashboard.
+
+Each country is searched in **its own ebay.at category** (`category_id` in `config/countries.json`,
+the number in the category link, e.g. `ebay.at/b/Briefmarken-aus-Belgien/4744/...`), and a
+listing is checked only against the list of the country whose search found it. Known: Romania
+47169, Belgium 4744. **Bosnia** has no own category: it is searched in Europe (4742) with the
+word "Bosnien" (`"search": "Bosnien"`). A country with wanted rows but no `category_id` is shown
+as an error on the dashboard and not searched: add its category link first.
 The `wanted` job finds listings **new since its last run**, like every job: listings that were
 already online when you marked a row are not found.
 
