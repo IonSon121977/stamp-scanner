@@ -54,6 +54,15 @@
       "label": "Motifs: Football + Olympic Games",
       "runs": [
         {
+          "started": "2026-12-20T13:25:05+00:00",
+          "trigger": "schedule",
+          "status": "ok",
+          "entries": null,
+          "checked": 4000,
+          "matches": 100,
+          "error": ""
+        },
+        {
           "started": "2026-12-19T19:33:59+00:00",
           "trigger": "manual",
           "status": "email failed",
@@ -156,5 +165,5 @@
       ]
     }
   },
-  "updated": "2026-12-20T13:11:55+00:00"
+  "updated": "2026-12-20T13:25:05+00:00"
 }
