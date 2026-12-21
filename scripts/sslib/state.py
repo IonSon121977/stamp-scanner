@@ -32,6 +32,12 @@ def save_sent(sent: dict, path=None) -> None:
     save_json(path or SENT_F, {job: dict(sorted(ids.items())) for job, ids in sorted(sent.items())})
 
 
+def drop_removed_jobs(by_job: dict, names) -> None:
+    """Forget jobs that are no longer in config/scanner.json (sent list, run log, health)."""
+    for name in set(by_job) - set(names):
+        del by_job[name]
+
+
 # -- run log ------------------------------------------------------------------------------------
 def load_runs(path=None) -> dict:
     return load_json(path or RUNS_F, {"jobs": {}})
@@ -57,6 +63,14 @@ def cutoff_for(runs: dict, job: str, margin_minutes: int):
             if started:
                 return started - timedelta(minutes=margin_minutes)
     return None
+
+
+def seen_countries(runs: dict, job: str) -> list:
+    """Countries (with their year) searched by the last run without error -- job "newer"."""
+    for r in (runs.get("jobs", {}).get(job) or {}).get("runs", []):
+        if r.get("status") == "ok":
+            return r.get("countries", [])
+    return []
 
 
 def scheduled_run_today(runs: dict, today_vienna: date, jobs=None) -> bool:

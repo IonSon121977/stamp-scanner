@@ -1,7 +1,7 @@
 """theme.py -- theme jobs (football, Olympic Games): no want list, cheap mint sets.
 
 A listing is kept when ALL of these hold (words in config "theme_rules"):
-  - mint: **, *, postfrisch, MNH or ungebraucht; no used word and no "Falz" / MH
+  - mint: **, *, postfrisch, MNH, ungebraucht or mint; no used word and no "Falz" / MH / "mounted mint"
   - a set: Satz, kompl., Serie, Set, Block, "4v" / "4 Werte" (2 or more), or a Michel range or
     Block number in the title -- no single stamps
   - not a lot (Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte)

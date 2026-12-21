@@ -1,10 +1,11 @@
 """scanner.py -- one job: search eBay, drop listings already e-mailed, match the rest.
 
-Three kinds of job (config "type"):
+Four kinds of job (config "type"):
   wantlist          -- match Michel numbers against the owner's list (matching.py)
   theme             -- mint sets of a theme, max price, cheapest first (theme.py)
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
                        in each country's own ebay.at category
+  newer             -- sets issued after the last year of the want list, minus the owned ones (newer.py)
 """
 
 from .core import ROOT, log
@@ -33,11 +34,11 @@ def buying_label(item: dict) -> str:
 
 
 def searches_of(job: dict) -> list:
-    """[(theme or None, category, query)] for every eBay call of the job."""
+    """[(theme or None, category, query, first)] for every eBay call; first = never searched before."""
     out = []
     for s in job["searches"]:
         for q in s.get("queries") or [""]:
-            out.append((s.get("theme"), s["category_ids"], q))
+            out.append((s.get("theme"), s["category_ids"], q, s.get("first", False)))
     return out
 
 
@@ -45,10 +46,10 @@ def collect(job: dict, search, sent: dict, cutoff=None) -> tuple:
     """-> ({item id: (item, {themes of the searches that found it})}, errors, totals).
     Listings already e-mailed are left out."""
     found, errors, totals = {}, [], {}
-    for theme, category, q in searches_of(job):
+    for theme, category, q, first in searches_of(job):
         label = f"{q or '(all)'} in {category}"
         try:
-            items, info = search(q, category, cutoff)
+            items, info = search(q, category, None if first else cutoff)
         except EbayError as e:
             errors.append(f"search {label}: {e}")
             continue
@@ -91,6 +92,12 @@ def theme_words(cfg: dict) -> Words:
     return Words(word_re(t["mint"]), word_re(t["used"]), word_re(w["kleinbogen"]), word_re(w["zf"]))
 
 
+def country_search(key: str, country: dict, query: str) -> dict:
+    word = country.get("search", "")                        # e.g. Bosnia: Europe category + "Bosnien"
+    return {"theme": key, "category_ids": country["category_id"],
+            "queries": [f"{word} {query}" if word else query]}
+
+
 def wanted_job(job: dict) -> tuple:
     """-> (job with one search per country that has wanted rows, in the country's own category,
     {country: [Entry]}, problems). A country without category_id is reported and not searched."""
@@ -99,15 +106,12 @@ def wanted_job(job: dict) -> tuple:
     entries, problems = wanted_entries(countries=countries)
     searches = []
     for key in sorted(entries):
-        cat = countries[key].get("category_id")
-        if not cat:
+        if not countries[key].get("category_id"):
             problems.append(f"{key}.csv: no eBay category_id for {countries[key]['label']} in "
                             f"config/countries.json - not searched")
             del entries[key]
             continue
-        word = countries[key].get("search", "")             # e.g. Bosnia: Europe category + "Bosnien"
-        query = f"{word} {job['query']}" if word else job["query"]
-        searches.append({"theme": key, "category_ids": cat, "queries": [query]})
+        searches.append(country_search(key, countries[key], job["query"]))
     return dict(job, searches=searches), entries, problems
 
 
@@ -130,9 +134,14 @@ def wanted_matches(entries: dict, cfg: dict, found: dict) -> list:
 
 def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     """search(query, category, cutoff) -> (items, info). Returns counts, matches and errors."""
-    problems, wanted = [], None
+    problems, wanted, seen = [], None, None
     if job["type"] == "catalogue_wanted":
         job, wanted, problems = wanted_job(job)
+    elif job["type"] == "newer":
+        from .catalogue import load_countries
+        from .newer import newer_job, newer_matches
+        countries = load_countries()
+        job, owned, problems, seen = newer_job(job, countries, job.get("seen", []))
     found, errors, totals = collect(job, search, sent, cutoff)
     errors += problems
     if job["type"] == "theme":
@@ -140,9 +149,11 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
         entries, matches = None, theme_matches(job, cfg, found)
     elif job["type"] == "catalogue_wanted":
         entries, matches = sum(len(v) for v in wanted.values()), wanted_matches(wanted, cfg, found)
+    elif job["type"] == "newer":
+        entries, matches = None, newer_matches(job, cfg, found, owned, countries)
     else:
         entries, matches = wantlist_matches(job, cfg, found)
     log.info(f"  [{job['name']}] {len(found)} new listings checked, {len(matches)} match(es), "
              f"{len(errors)} error(s)")
     return {"entries": entries, "checked": len(found), "matches": matches, "errors": errors,
-            "totals": totals, "queries": [f"{q or '(all)'} in {c}" for _, c, q in searches_of(job)]}
+            "seen": seen, "totals": totals, "queries": [f"{q or '(all)'} in {c}" for _, c, q, _ in searches_of(job)]}

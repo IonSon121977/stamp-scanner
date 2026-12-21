@@ -10,6 +10,7 @@ from datetime import date, datetime, timezone
 from html import escape
 
 from .core import DOCS_DATA_DIR, load_json, log, save_json
+from .state import drop_removed_jobs
 
 HEALTH_F = DOCS_DATA_DIR / "health.json"
 PERSIST_RUNS = 2
@@ -61,6 +62,15 @@ def update_health(scope: str, issues: list, cfg: dict, sender=None, path=None, t
     else:
         log.info(f"  HEALTH [{scope}]: ok")
     return newly
+
+
+def drop_removed_scopes(names, path=None) -> None:
+    """Forget the problems of jobs that are no longer in config/scanner.json."""
+    path = path or HEALTH_F
+    data = load_json(path, {})
+    if set(data.get("scopes", {})) - set(names):
+        drop_removed_jobs(data["scopes"], names)     # update_health then drops their streak / alerts
+        save_json(path, data)
 
 
 def mark_alerted(keys: list, today: date = None, path=None) -> None:

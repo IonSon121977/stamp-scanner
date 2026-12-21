@@ -3,6 +3,7 @@ the scanner never writes these files; only the owner edits them.
 
 Columns (";"-separated, edit on GitHub):
   michel        "2234-2241", "2234A-2241A", "Block 54"
+  year          year of issue (shown in the e-mail; optional)
   title         Football / Olympic Games / ... (shown in the e-mail)
   price         not used by the scanner (kept for the owner)
   michel_price  catalogue value (** column)
@@ -51,6 +52,7 @@ def load_list(path) -> dict:
                 continue
             rows[r["michel"].strip()] = {
                 "michel": r["michel"].strip(), "title": (r.get("title") or "").strip(),
+                "year": (r.get("year") or "").strip(),
                 "price": _num(r.get("price")), "michel_price": _num(r.get("michel_price")),
                 "max_price": _num(r.get("max_price")), "wanted": (r.get("wanted") or "").strip()}
     return rows
@@ -75,7 +77,7 @@ def wanted_entries(directory=None, countries=None) -> tuple:
                 continue
             out.setdefault(key, []).append(Entry(
                 countries[key]["label"], row["michel"], p["start"], p["end"], p["kind"], p["variant"],
-                p["extra"], row["title"], row["michel_price"], top, source))
+                p["extra"], f"{row['title']} {row['year']}".strip(), row["michel_price"], top, source))
     return out, problems
 
 
