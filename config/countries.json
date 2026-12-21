@@ -1,5 +1,5 @@
 {
- "_note": "European countries / stamp areas: data/catalogue/<key>.csv is the want list of that country. category_id = the ebay.at category of the country (the number in its link, e.g. ebay.at/b/Briefmarken-aus-Belgien/4744/...). A wanted row of a country without category_id is reported on the dashboard and not searched. Optional search: a word added to the search, for a country without its own category (Bosnia: Europe category 4742 + \"Bosnien\").",
+ "_note": "European countries / stamp areas: data/catalogue/<key>.csv is the want list of that country. category_id = the ebay.at category of the country (the number in its link, e.g. ebay.at/b/Briefmarken-aus-Belgien/4744/...). A wanted row of a country without category_id is reported on the dashboard and not searched. Optional search: a word added to the search, for a country without its own category (Bosnia: Europe category 4742 + \"Bosnien\"). Optional after_year (job newer): the want list is complete up to and including this year; newer sets are searched without a list. Optional after_michel: the last Michel number of that year, for titles without a year.",
  "countries": {
   "aland": {
    "label": "Åland",
@@ -15,7 +15,8 @@
   },
   "belgien": {
    "label": "Belgium",
-   "category_id": "4744"
+   "category_id": "4744",
+   "after_year": 2015
   },
   "berlin": {
    "label": "Berlin (West)",
