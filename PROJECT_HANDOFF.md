@@ -29,7 +29,7 @@ Contains no private data (no e-mail addresses, passwords or API keys).
 
 ## 2. What it does
 
-Once a day **three GitHub Actions workflows — one per job, as the owner asked** — search
+Once a day **four GitHub Actions workflows — one per job, as the owner asked** — search
 **ebay.at** with the official
 **eBay Browse API** and e-mails links to new listings that match. No match → no e-mail. Every run
 is shown on a dashboard (GitHub Pages, `docs/`). Public repo. Built like the owner's
@@ -42,15 +42,17 @@ declined allowing that host.
 
 ---
 
-## 3. Jobs (`config/scanner.json`) — the owner wants these three, separate
+## 3. Jobs (`config/scanner.json`) — the owner wants these four, separate
 
 | job | type | searches | e-mails |
 |---|---|---|---|
 | `romania` | `wantlist` | category **47169** (Briefmarken aus Rumänien) + `(postfrisch, MNH, mint, ungebraucht, Falz)` | exact sets from `data/wantlist/romania.csv`, ≤ max price |
 | `motifs` | `theme` | **139790** (Fußball motifs) and **162069** (Olympic Games motifs), each + `(postfrisch, MNH, mint, ungebraucht)` | mint sets ≤ 5 €, no lots, no mass-issue countries, 50 cheapest per theme, Olympics first |
 | `wanted` | `catalogue_wanted` | per country with wanted rows: the country's own category (`config/countries.json` `category_id`) + the mint words; optional extra word (`search`) | exact wanted sets of that country, ≤ max price |
+| `newer` | `newer` | category of each country with `after_year` in `config/countries.json` + the mint words | mint sets issued after that year, ≤ 5 €, except the owner's owned sets (`data/owned/<country>.csv`); `scripts/sslib/newer.py` |
 
-- A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**.
+- A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
+  scanner drops the saved state of jobs that are no longer in the config.
 - Country categories known: **Romania 47169, Belgium 4744**. **Bosnia is a special case** approved
   by the owner: Europe category **4742** + word `Bosnien` (query `Bosnien (postfrisch, …)`).
   For a new country, ask the owner for the ebay.at category link (the number in it is the ID).
@@ -68,7 +70,7 @@ declined allowing that host.
 - Variant letter must be equal (X/Y, A/B, x); `Kleinbogen` and `Zf`/Zierfeld must be in the title
   exactly when the entry has them; Block entries match only Block references.
 - Mint: romania accepts `**`, `*`, postfrisch, MNH, ungebraucht, Falz, mint; wanted job uses the theme
-  rules (`**`, `*`, postfrisch, MNH, ungebraucht; Falz/MH/MLH excluded). Used words exclude
+  rules (`**`, `*`, postfrisch, MNH, ungebraucht, mint; Falz/MH/MLH/"mounted mint" excluded). Used words exclude
   (gestempelt, used, `o`, FDC, Brief, …).
 - The country is **not** checked in the title: the category search decides it; a listing is checked
   only against the list of the country whose search found it.
@@ -96,9 +98,14 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
 - `data/wantlist/romania.csv` — made from the owner's Excel with
   `python scripts/import_wantlist.py LIST.xls --country Romania` (replaces the file completely;
   the sample Excel is `tests/fixtures/romania_sample.xls`; a test checks the CSV equals the import).
-- `data/catalogue/<country>.csv` — columns `michel;title;price;michel_price;max_price;wanted`
+- `data/catalogue/<country>.csv` — columns `michel;year;title;price;michel_price;max_price;wanted`
+  (**always fill in `year` when adding rows**, the owner asked for it; look it up if not on the page)
   (`price` is unused). The owner edits them on GitHub. Current: `belgien.csv` (2814, Block 70),
   `bosnien.csv` (446-447, 459, main Bosnia section). `tests/test_project.py` checks these rows.
+- `data/owned/<country>.csv` — `michel;year;title`, sets the owner has, issued after the country's
+  `after_year` (Belgium 2015; the owner gives the year per country). Job `newer` hides them.
+- Years of the first rows were found by web search on 21 Dec 2026: Bosnia 446-447 and 459 = 2006
+  (neofila.com list); Belgium 2814 / Block 70 = 1998 (confirmed by the owner).
 - **Adding rows from the owner's Michel photos** (the owner's own catalogue pages):
   michel_price = the `**` value (set price for sets), title = Football / Olympic Games, max_price
   empty (rule above), wanted = yes, blocks as `Block N`, **no Kleinbogen rows**, Europe only.
@@ -118,11 +125,11 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
 | `scripts/import_wantlist.py` | Excel → `data/wantlist/<country>.csv` |
 | `scripts/sslib/` | library, one module per concern, **max 400 lines each (test)**; see `scripts/sslib/README.md` |
 | `config/scanner.json` | marketplace, words, theme rules, jobs |
-| `config/countries.json` | country key → label, `category_id`, optional `search` word |
-| `data/wantlist/`, `data/catalogue/` | the owner's want lists (read only) |
+| `config/countries.json` | country key → label, `category_id`, optional `search` word, `after_year`, `after_michel` |
+| `data/wantlist/`, `data/catalogue/`, `data/owned/` | the owner's lists (read only) |
 | `data/sent_items.json` | e-mailed item IDs per job (bot state) |
 | `docs/index.html` + `docs/data/{runs,health,catalogue}.json` | dashboard + bot state |
-| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml` | one workflow per job (`JOB=romania/motifs/wanted`), 15 min apart: 09:05 / 09:20 / 09:35 Vienna (crons at :05/:20/:35 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
+| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml` | one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -134,13 +141,11 @@ reply logged.
 
 ---
 
-## 7. Status on 19 Dec 2026 and open points
+## 7. Status on 21 Dec 2026 and open points
 
 - eBay works: keys accepted; categories 47169, 139790, 162069, 4742 return results; category-only
   and OR searches work as documented. First real run (old search setup) found Romania 3, Motifs 100.
-- **E-mail not working yet:** AgentMail answered `SMTPSenderRefused` (login works, sender refused).
-  The owner is to check that `EMAIL_FROM` is exactly the inbox address. Matches are not marked as
-  sent while e-mail fails, so nothing is lost.
+- **E-mail works** since the evening of 19 Dec 2026 (runs log `ok`, matches are marked as sent).
 - **Not verified:** a word plus an OR group in one query (`Bosnien (postfrisch, …)`) — check the
   first run's log for the Bosnia search; Bosnia in Europe can also return Serbian Republic /
   Croatian post (Mostar) listings with other Michel numbers (possible false matches; the e-mail
@@ -157,8 +162,8 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 139 tests. `tests/conftest.py` fails any test that uses the network
-  (HTTP or SMTP) and redirects every state file and `data/catalogue` to a temp folder.
+- `python -m pytest tests -q` — 170 tests. `tests/conftest.py` fails any test that uses the network
+  (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
 - Mutation check used in the build session (83 mutations, all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),

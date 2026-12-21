@@ -2,13 +2,14 @@
 
 Searches **ebay.at** once a day and e-mails direct links to new listings. No match, no e-mail.
 Every run is shown on the dashboard (GitHub Pages). **One GitHub workflow per job**, each with its
-own e-mail, log and "Run workflow" button: Romania 09:05, Motifs 09:20, Wanted 09:35 (Vienna).
+own e-mail, log and "Run workflow" button: Romania 09:05, Motifs 09:20, Wanted 09:35, Newer 09:50 (Vienna).
 
 | job | ebay.at category | what | limit |
 |---|---|---|---|
 | `romania` | 47169 Briefmarken aus Rumänien | sets on the Romania want list, at or under their max price | - |
 | `motifs` | 139790 Fußball motifs, 162069 Olympic Games motifs | mint sets ≤ 5 €, no mass-issue countries | 50 cheapest per theme |
 | `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
+| `newer` | category of each country with `after_year` | mint sets issued after that year, minus the ones you own | ≤ 5 € |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -46,7 +47,8 @@ The e-mail shows title, price, auction / buy-it-now, end time, the link, and **w
 ## How a listing matches (job "motifs")
 
 Words are in `config/scanner.json` → `theme_rules` (a trailing `*` means "word starts with").
-1. Mint: `**`, `*`, postfrisch, MNH, ungebraucht; excluded: Falz / MH / MLH and the used words.
+1. Mint: `**`, `*`, postfrisch, MNH, ungebraucht, mint; excluded: Falz / MH / MLH / "mounted mint"
+   and the used words.
 2. A set: Satz, kompl., Serie, Set, Block / Bl., "4v" / "4 Werte" (2 or more), or a Michel
    range / Block number. Single stamps are not sets.
 3. Not a lot: Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte.
@@ -64,6 +66,7 @@ Your own lists, one per European country (file names: `config/countries.json`, e
 | column | meaning |
 |---|---|
 | `michel` | `2234-2241`, `1738A-1749A`, `Block 54` |
+| `year` | year of issue (shown in the e-mail; may be empty) |
 | `title` | Football / Olympic Games / ... (shown in the e-mail) |
 | `price` | not used by the scanner |
 | `michel_price` | catalogue value (** column) |
@@ -81,6 +84,21 @@ word "Bosnien" (`"search": "Bosnien"`). A country with wanted rows but no `categ
 as an error on the dashboard and not searched: add its category link first.
 The `wanted` job finds listings **new since its last run**, like every job: listings that were
 already online when you marked a row are not found.
+
+## Newer sets (job `newer`, `data/owned/<country>.csv`)
+
+For years your want list does not cover. In `config/countries.json` give the country
+`"after_year": 2015` (= the list is complete up to and including 2015) and its `category_id`.
+Every mint set (≤ 5 €, no lots, no singles) with a later year in the title is e-mailed, except the
+sets in your owned list. The first year in the title counts.
+- **You own a set from the e-mail?** Add its Michel number to `data/owned/<country>.csv`
+  (`michel;year;title`, only `michel` is needed: `4600-4603`, `Block 250`). It is not sent again,
+  whoever sells it. The scanner only reads this file.
+- No Michel number in the title: cannot be compared, listed under "please check".
+- No year in the title: missed, unless you also give `"after_michel": 4500` (the last Michel number
+  of that year) and the title has a higher number.
+- A new country (or changed year) is first searched in all listings online (newest 2,000), then
+  only in new ones.
 
 ## Want list
 
@@ -102,7 +120,7 @@ Rows without a Michel number are skipped (the importer prints them).
    `EBAY_CLIENT_SECRET`, `EMAIL_FROM`, `EMAIL_PASSWORD`, `EMAIL_TO` (same e-mail values as
    Portfolio-Manager).
 3. Repo → Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
-4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" → Run workflow (manual run, always
+4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" / "- Newer" → Run workflow (manual run, always
    runs) to check that it works.
    The log shows HTTP status codes and counts only.
 
@@ -120,6 +138,9 @@ Rows without a Michel number are skipped (the importer prints them).
 
 Health: an eBay error, or 0 listings for every search of a job, is e-mailed once when it
 happens in 2 runs in a row (all jobs' new problems in one e-mail) and shown on the dashboard.
+
+A job removed from `config/scanner.json` is also removed from the run log, health and sent list at
+the next run.
 
 Tests: `python -m pytest tests -q`. Tests never use the network or the real state files.
 
