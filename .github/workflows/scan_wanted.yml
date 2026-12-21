@@ -9,7 +9,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: stamp-scan-state        # the three scan workflows share the state files: one at a time
+  group: stamp-scan-state        # the scan workflows share the state files: one at a time
   cancel-in-progress: false
 jobs:
   scan:
