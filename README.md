@@ -97,8 +97,9 @@ sets in your owned list. The first year in the title counts.
 - No Michel number in the title: cannot be compared, listed under "please check".
 - No year in the title: missed, unless you also give `"after_michel": 4500` (the last Michel number
   of that year) and the title has a higher number.
-- A new country (or changed year) is first searched in all listings online (newest 2,000), then
-  only in new ones.
+- eBay is searched once per year (`2016 (postfrisch, ...)`). A new country (or changed year) is first
+  searched in all listings online (newest 2,000 per year), then only in new ones.
+- The log line `result:` counts why listings were left out (too expensive, not a set, ...).
 
 ## Want list
 

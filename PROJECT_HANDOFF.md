@@ -49,7 +49,7 @@ declined allowing that host.
 | `romania` | `wantlist` | category **47169** (Briefmarken aus Rumänien) + `(postfrisch, MNH, mint, ungebraucht, Falz)` | exact sets from `data/wantlist/romania.csv`, ≤ max price |
 | `motifs` | `theme` | **139790** (Fußball motifs) and **162069** (Olympic Games motifs), each + `(postfrisch, MNH, mint, ungebraucht)` | mint sets ≤ 5 €, no lots, no mass-issue countries, 50 cheapest per theme, Olympics first |
 | `wanted` | `catalogue_wanted` | per country with wanted rows: the country's own category (`config/countries.json` `category_id`) + the mint words; optional extra word (`search`) | exact wanted sets of that country, ≤ max price |
-| `newer` | `newer` | category of each country with `after_year` in `config/countries.json` + the mint words | mint sets issued after that year, ≤ 5 €, except the owner's owned sets (`data/owned/<country>.csv`); `scripts/sslib/newer.py` |
+| `newer` | `newer` | category of each country with `after_year` in `config/countries.json` + one search per later year (`2016 (postfrisch, …)`) | mint sets issued after that year, ≤ 5 €, except the owner's owned sets (`data/owned/<country>.csv`); `scripts/sslib/newer.py` |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
   scanner drops the saved state of jobs that are no longer in the config.
@@ -146,6 +146,8 @@ reply logged.
 - eBay works: keys accepted; categories 47169, 139790, 162069, 4742 return results; category-only
   and OR searches work as documented. First real run (old search setup) found Romania 3, Motifs 100.
 - **E-mail works** since the evening of 19 Dec 2026 (runs log `ok`, matches are marked as sent).
+- First `newer` run (21 Dec 2026): 0 matches; one search read only the newest 2,000 of about 32,600
+  Belgian listings, so it now searches per year and logs why listings are left out (`result:`).
 - **Not verified:** a word plus an OR group in one query (`Bosnien (postfrisch, …)`) — check the
   first run's log for the Bosnia search; Bosnia in Europe can also return Serbian Republic /
   Croatian post (Mostar) listings with other Michel numbers (possible false matches; the e-mail
@@ -162,7 +164,7 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 170 tests. `tests/conftest.py` fails any test that uses the network
+- `python -m pytest tests -q` — 172 tests. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
 - Mutation check used in the build session (83 mutations, all caught): a script with a list of
