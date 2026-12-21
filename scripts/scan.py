@@ -1,6 +1,6 @@
 """scan.py -- the daily run (GitHub Actions; manual runs with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted runs only that job (no JOB = all jobs).
+One workflow per job: JOB=romania / motifs / wanted / newer runs only that job (no JOB = all jobs).
 For the job(s) in config/scanner.json: search ebay.at, match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
 """
@@ -13,12 +13,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sslib.catalogue import save_summary  # noqa: E402
 from sslib.core import load_config, log, now_utc, vienna  # noqa: E402
 from sslib.ebay_api import EbayError, get_token, search_new  # noqa: E402
-from sslib.health import job_issues, mark_alerted, notify_issues, update_health  # noqa: E402
+from sslib.health import (drop_removed_scopes, job_issues, mark_alerted, notify_issues,  # noqa: E402
+                          update_health)
 from sslib.html_email import matches_html  # noqa: E402
 from sslib.notify import send_email  # noqa: E402
 from sslib.scanner import scan_job  # noqa: E402
-from sslib.state import (cutoff_for, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
-                         record_run, save_runs, save_sent, scheduled_run_today)
+from sslib.state import (cutoff_for, drop_removed_jobs, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
+                         record_run, save_runs, save_sent, scheduled_run_today, seen_countries)
 
 
 def should_run(now, runs: dict, cfg: dict, forced: bool, jobs=None) -> bool:
@@ -35,24 +36,26 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
     cutoff = cutoff_for(runs, job["name"], cfg["new_listing_margin_minutes"])
     log.info(f"[{job['name']}] new listings since: {cutoff.isoformat() if cutoff else 'first run (all)'}")
     try:
-        result = scan_job(job, cfg, search, sent, cutoff)
+        result = scan_job(dict(job, seen=seen_countries(runs, job["name"])), cfg, search, sent, cutoff)
     except Exception as e:                      # keep the other jobs and the run log going
         result = {"entries": 0, "checked": 0, "matches": [], "errors": [f"{type(e).__name__}: {e}"[:200]],
                   "totals": {}, "queries": []}
     status = "error" if result["errors"] else "ok"
     if result["matches"]:
         subject = f"[STAMPS] {job['label']}: {len(result['matches'])} new match(es)"
-        note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first." if job["type"] == "theme"
+        note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first."
+                if job["type"] in ("theme", "newer")
                 else "Prices at or under your max price.")
         html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note)
         if sender(subject, html, cfg):
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
         else:
             status = "email failed"
+    extra = {"countries": result["seen"]} if result.get("seen") is not None else {}
     record_run(runs, job["name"], job["label"], {
         "started": now.isoformat(timespec="seconds"), "trigger": trigger, "status": status,
         "entries": result["entries"], "checked": result["checked"], "matches": len(result["matches"]),
-        "error": "; ".join(result["errors"])[:300]}, cfg["keep_runs"])
+        "error": "; ".join(result["errors"])[:300], **extra}, cfg["keep_runs"])
     newly = update_health(job["name"], job_issues(job["name"], job["label"], result), cfg, sender,
                           today=vienna(now).date(), notify=False)
     return dict(result, status=status, health=newly)
@@ -75,6 +78,10 @@ def main(now=None, env=None, session=None, sender=None) -> int:
         log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
         return 0
     sent = load_sent()
+    names = [j["name"] for j in cfg["jobs"]]              # all jobs, not only this workflow's
+    drop_removed_jobs(sent, names)
+    drop_removed_jobs(runs.get("jobs", {}), names)
+    drop_removed_scopes(names)
     try:
         token, token_error = get_token(env.get("EBAY_CLIENT_ID", ""), env.get("EBAY_CLIENT_SECRET", ""),
                                        session), None
