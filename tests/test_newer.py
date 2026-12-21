@@ -5,7 +5,7 @@ import json
 import pytest
 
 from conftest import ROOT
-from sslib.newer import is_owned, load_owned, newer_job, newer_matches, read_title
+from sslib.newer import is_owned, load_owned, newer_job, newer_matches, read_title, year_queries
 
 CFG = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
 JOB = next(j for j in CFG["jobs"] if j["name"] == "newer")
@@ -88,10 +88,11 @@ def test_only_countries_with_a_year_and_a_category_are_searched():
     countries = {**BE, "ungarn": {"label": "Hungary", "category_id": "", "after_year": 2020},
                  "polen": {"label": "Poland", "category_id": "1"},
                  "bosnien": {"label": "Bosnia", "category_id": "4742", "search": "Bosnien", "after_year": 2017}}
-    job, _, problems, keys = newer_job(JOB, countries, ["belgien:2015"])
-    assert [(s["category_ids"], s["queries"][0][:8], s["first"]) for s in job["searches"]] == [
-        ("4744", "(postfri", False), ("4742", "Bosnien ", True)]
-    assert keys == ["belgien:2015", "bosnien:2017"] and len(problems) == 1 and "Hungary" in problems[0]
+    job, _, problems, keys = newer_job(JOB, countries, ["belgien:2015:by-year"], 2018)
+    q = JOB["query"]
+    assert [(s["category_ids"], s["queries"], s["first"]) for s in job["searches"]] == [
+        ("4744", [f"2016 {q}", f"2017 {q}", f"2018 {q}"], False), ("4742", [f"Bosnien 2018 {q}"], True)]
+    assert keys == ["belgien:2015:by-year", "bosnien:2017:by-year"] and len(problems) == 1 and "Hungary" in problems[0]
 
 
 def test_unreadable_owned_row_is_reported_by_the_job(monkeypatch, tmp_path):
@@ -99,3 +100,20 @@ def test_unreadable_owned_row_is_reported_by_the_job(monkeypatch, tmp_path):
     (tmp_path / "belgien.csv").write_text("michel\nabc\n", encoding="utf-8")
     monkeypatch.setattr(newer, "OWNED_DIR", tmp_path)
     assert newer_job(JOB, BE, [])[2] == ["owned/belgien.csv abc: Michel number not readable"]
+
+
+def test_search_without_a_year_only_with_after_michel():
+    assert year_queries({"after_year": 2024}, "Q", 2026) == ["2025 Q", "2026 Q"]
+    assert year_queries({"after_year": 2024, "after_michel": 4500}, "Q", 2026) == ["2025 Q", "2026 Q", "Q"]
+
+
+def test_log_shows_why_listings_were_left_out_but_no_titles(caplog):
+    caplog.set_level("INFO")
+    matches("Belgien 2016 Satz postfrisch", 9.0)
+    assert "result: 1 too expensive" in caplog.text and "Satz" not in caplog.text
+    matches("Belgien 2010 Satz postfrisch")
+    assert "1 not newer" in caplog.text
+    matches("Belgien 2016 Block 250 postfrisch", owned=["Block 250"])
+    assert "1 owned" in caplog.text
+    matches("Belgien 2016 Satz postfrisch")
+    assert "1 match" in caplog.text

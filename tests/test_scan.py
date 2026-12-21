@@ -74,12 +74,17 @@ def run(items, env=ENV, now=NOW, mail=None, **kw):
     return code, mail, ebay, state.load_runs(state.RUNS_F)
 
 
+def newer_year():
+    return datetime.now(timezone.utc).year
+
+
 def test_matches_are_emailed_once_and_logged():
     code, mail, ebay, runs = run(ITEMS)
     mint = "(postfrisch, MNH, mint, ungebraucht)"
-    assert code == 0 and ebay.searches == [("47169", "(postfrisch, MNH, mint, ungebraucht, Falz)"),
-                                           ("139790", mint), ("162069", mint),    # no wanted rows -> no search
-                                           ("4744", mint)]                       # newer: Belgium after 2015
+    newer = [s for s in ebay.searches if s[0] == "4744"]             # Belgium after 2015: one per year
+    assert newer == [("4744", f"{y} {mint}") for y in range(2016, newer_year() + 1)]
+    assert code == 0 and ebay.searches[:-len(newer)] == [("47169", "(postfrisch, MNH, mint, ungebraucht, Falz)"),
+                                           ("139790", mint), ("162069", mint)]   # no wanted rows -> no search
     [(subject, html)] = mail.sent
     assert subject == "[STAMPS] Romania: 3 new match(es)"
     assert "itm/5" in html                                    # no country name needed: the category decides
@@ -309,13 +314,13 @@ def test_newer_job_end_to_end():
                       listing(53, "Belgien 2017 Satz postfrisch", 2.0, created=old)]}
     env = dict(ENV, JOB="newer")
     seen = {"started": "2026-12-18T07:00:00+00:00", "trigger": "manual", "status": "ok"}
-    state.save_runs({"jobs": {"newer": {"label": "x", "runs": [dict(seen, countries=["belgien:2010"])]}}}, state.RUNS_F)
-    _, mail, _, runs = run(items, env=env)                    # year changed: old listings are read too
+    state.save_runs({"jobs": {"newer": {"label": "x", "runs": [dict(seen, countries=["belgien:2015"])]}}}, state.RUNS_F)
+    _, mail, _, runs = run(items, env=env)                    # never searched by year: old listings are read too
     [(subject, html)] = mail.sent
     assert subject.endswith("2 new match(es)") and "itm/51" not in html and "itm/52" not in html
     assert html.index(">Belgium</td>") < html.index("itm/50") < html.index("please check</td>") < html.index("itm/53")
     assert "at or under 5.00" in html
-    assert runs["jobs"]["newer"]["runs"][0]["countries"] == ["belgien:2015"]
+    assert runs["jobs"]["newer"]["runs"][0]["countries"] == ["belgien:2015:by-year"]
     assert lst.read_text(encoding="utf-8") == "michel;year;title\n4600-4603;;\n"      # never written
 
     items["4744"].append(listing(54, "Belgien 2019 Satz postfrisch", 2.0, created=old))
