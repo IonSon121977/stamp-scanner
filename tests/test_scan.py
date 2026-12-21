@@ -78,7 +78,8 @@ def test_matches_are_emailed_once_and_logged():
     code, mail, ebay, runs = run(ITEMS)
     mint = "(postfrisch, MNH, mint, ungebraucht)"
     assert code == 0 and ebay.searches == [("47169", "(postfrisch, MNH, mint, ungebraucht, Falz)"),
-                                           ("139790", mint), ("162069", mint)]   # no wanted rows -> no search
+                                           ("139790", mint), ("162069", mint),    # no wanted rows -> no search
+                                           ("4744", mint)]                       # newer: Belgium after 2015
     [(subject, html)] = mail.sent
     assert subject == "[STAMPS] Romania: 3 new match(es)"
     assert "itm/5" in html                                    # no country name needed: the category decides
@@ -121,7 +122,7 @@ def test_ebay_error_is_logged_and_warned_after_two_runs():
     r = runs["jobs"]["romania"]["runs"][0]
     assert r["status"] == "error" and "HTTP 401" in r["error"]
     code, mail, _, _ = run(ITEMS, token_status=401)
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 2 problem(s)"]      # one e-mail, all jobs
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 3 problem(s)"]      # one e-mail, all jobs
     code, mail, _, _ = run(ITEMS, token_status=401)
     assert mail.sent == []                                            # once per problem
     assert json.loads(health.HEALTH_F.read_text())["scopes"]["romania"][0]["key"] == "romania:error"
@@ -226,6 +227,7 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
                       listing(34, "Belgien Mi. 2814 * Falz", 1.0, created=new),
                       listing(35, "Mi. 2814 postfrisch", 3.0, created=new),             # no country word: ok
                       listing(36, "Belgien Mi. 3000-3004 ** Fußball", 9.0, created=new),
+                      listing(41, "Belgium Mi. 2814 mint", 2.0, created=new),           # "mint" counts
                       listing(37, "Belgien Mi. 2814 **", 3.01, created=new)],          # above max
              "4742": [listing(39, "Bosnien Mi. 459 ** Fußball", 1.0, created=new),
                       listing(40, "Bosnien Mi. 2814 **", 1.0, created=new)]}            # 2814 is Belgian
@@ -234,7 +236,7 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
     assert ("4744", "(postfrisch, MNH, mint, ungebraucht)") in ebay.searches
     assert ("4742", "Bosnien (postfrisch, MNH, mint, ungebraucht)") in ebay.searches
     wanted = [h for s, h in mail.sent if s.startswith("[STAMPS] Wanted")]
-    assert len(wanted) == 1 and "itm/33" in wanted[0] and "itm/35" in wanted[0]
+    assert len(wanted) == 1 and "itm/33" in wanted[0] and "itm/35" in wanted[0] and "itm/41" in wanted[0]
     assert all(f"itm/{i}" not in wanted[0] for i in (34, 36, 37, 38, 40))
     assert "itm/39" in wanted[0] and "Bosnia and Herzegovina 459" in wanted[0]
     assert "Belgium 2814 · Football · Michel 12.00 € · max 3.00 €" in wanted[0]
@@ -251,11 +253,12 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
 def test_failed_health_email_is_tried_again_next_run():
     run(ITEMS, token_status=401)
     _, mail, _, _ = run(ITEMS, token_status=401, mail=Mail(ok=False))        # warning due, e-mail fails
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 2 problem(s)"]
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 3 problem(s)"]
     assert json.loads(health.HEALTH_F.read_text())["alerted"] == {}
     _, mail, _, _ = run(ITEMS, token_status=401)                              # sent now
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 2 problem(s)"]
-    assert set(json.loads(health.HEALTH_F.read_text())["alerted"]) == {"romania:error", "motifs:error"}
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 3 problem(s)"]
+    assert set(json.loads(health.HEALTH_F.read_text())["alerted"]) == {
+        "romania:error", "motifs:error", "newer:error"}
     _, mail, _, _ = run(ITEMS, token_status=401)                              # and only once
     assert mail.sent == []
 
@@ -277,3 +280,49 @@ def test_once_a_day_is_per_job():
     assert {c for c, _ in ebay.searches} == {"139790", "162069"}             # Romania's run does not block it
     _, _, ebay, _ = run(ITEMS, env=dict(sched, JOB="romania"), now=later)
     assert ebay.searches == []                                               # Romania already ran today
+
+
+def test_state_of_a_removed_job_is_dropped_and_other_jobs_are_kept():
+    old = {"started": "2026-12-17T08:05:00+00:00", "trigger": "schedule", "status": "ok"}
+    problem = {"key": "europe:error", "scope": "europe", "message": "broken"}
+    state.save_runs({"jobs": {"europe": {"label": "Europe", "runs": [old]},
+                              "motifs": {"label": "Motifs", "runs": [old]}}}, state.RUNS_F)
+    state.save_sent({"europe": {"x": "2026-12-17"}, "motifs": {"y": "2026-12-17"}}, state.SENT_F)
+    health.HEALTH_F.write_text(json.dumps({"scopes": {"europe": [problem], "motifs": []},
+                                           "streak": {"europe:error": 2}}), encoding="utf-8")
+    _, _, _, runs = run([], env=dict(ENV, JOB="romania"))             # another job's workflow cleans up
+    assert set(runs["jobs"]) == {"romania", "motifs"} and runs["jobs"]["motifs"]["runs"] == [old]
+    assert state.load_sent(state.SENT_F) == {"motifs": {"y": "2026-12-17"}, "romania": {}}
+    data = json.loads(health.HEALTH_F.read_text())
+    assert set(data["scopes"]) == {"romania", "motifs"} and "europe:error" not in data["streak"]
+
+
+def test_newer_job_end_to_end():
+    from sslib import newer
+    newer.OWNED_DIR.mkdir()
+    lst = newer.OWNED_DIR / "belgien.csv"
+    lst.write_text("michel;year;title\n4600-4603;;\n", encoding="utf-8")
+    old = "2026-10-01T07:00:00.000Z"
+    items = {"4744": [listing(50, "Belgien 2018 Mi. 4800-4803 postfrisch", 4.0, created=old),
+                      listing(51, "Belgien 2016 Mi. 4600-4603 postfrisch", 4.0, created=old),    # owned
+                      listing(52, "Belgien 2015 Satz postfrisch", 4.0, created=old),
+                      listing(53, "Belgien 2017 Satz postfrisch", 2.0, created=old)]}
+    env = dict(ENV, JOB="newer")
+    seen = {"started": "2026-12-18T07:00:00+00:00", "trigger": "manual", "status": "ok"}
+    state.save_runs({"jobs": {"newer": {"label": "x", "runs": [dict(seen, countries=["belgien:2010"])]}}}, state.RUNS_F)
+    _, mail, _, runs = run(items, env=env)                    # year changed: old listings are read too
+    [(subject, html)] = mail.sent
+    assert subject.endswith("2 new match(es)") and "itm/51" not in html and "itm/52" not in html
+    assert html.index(">Belgium</td>") < html.index("itm/50") < html.index("please check</td>") < html.index("itm/53")
+    assert "at or under 5.00" in html
+    assert runs["jobs"]["newer"]["runs"][0]["countries"] == ["belgien:2015"]
+    assert lst.read_text(encoding="utf-8") == "michel;year;title\n4600-4603;;\n"      # never written
+
+    items["4744"].append(listing(54, "Belgien 2019 Satz postfrisch", 2.0, created=old))
+    _, mail, _, runs = run(items, env=env)                    # now only listings since the last run
+    assert mail.sent == [] and runs["jobs"]["newer"]["runs"][0]["checked"] == 0
+
+
+def test_only_the_last_ok_run_counts_as_searched():
+    runs = {"jobs": {"newer": {"runs": [{"status": "error", "countries": ["a:1"]}, {"status": "ok", "countries": ["b:2"]}]}}}
+    assert state.seen_countries(runs, "newer") == ["b:2"] and state.seen_countries({}, "newer") == []

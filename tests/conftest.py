@@ -12,9 +12,10 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 def _no_real_state_files(tmp_path, monkeypatch):
     """Tests must never write data/sent_items.json, data/catalogue/, docs/data/runs.json,
     docs/data/health.json or docs/data/catalogue.json."""
-    from sslib import catalogue, health, state
+    from sslib import catalogue, health, newer, state
     monkeypatch.setattr(catalogue, "CATALOGUE_DIR", tmp_path / "catalogue")
     monkeypatch.setattr(catalogue, "SUMMARY_F", tmp_path / "catalogue.json")
+    monkeypatch.setattr(newer, "OWNED_DIR", tmp_path / "owned")
     monkeypatch.setattr(state, "SENT_F", tmp_path / "sent_items.json")
     monkeypatch.setattr(state, "RUNS_F", tmp_path / "runs.json")
     monkeypatch.setattr(health, "HEALTH_F", tmp_path / "health.json")

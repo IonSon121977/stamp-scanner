@@ -26,6 +26,8 @@ def why(title, price=3.0, countries=True):
     "BRD 1974 Fussball WM 2 Werte ungebraucht",
     "Italien Olympiade 1960 4v **",
     "Schweiz Bl. 22 Olympia **",
+    "Germany 2006 Football set mint",
+    "Hungary 1966 Football set unmounted mint",
 ])
 def test_accepted(title):
     assert why(title) is None
@@ -37,6 +39,8 @@ def test_accepted(title):
     ("Ungarn Fußball Satz * mit Falz", "used / hinged / cover"),
     ("Ungarn Fußball Satz * Falzrest", "used / hinged / cover"),
     ("Ungarn Fußball Satz MH", "used / hinged / cover"),
+    ("Hungary Football set lightly mounted mint", "used / hinged / cover"),
+    ("Hungary Football set mint hinged", "used / hinged / cover"),
     ("Ungarn Fußball Satz FDC **", "used / hinged / cover"),
     ("Ungarn Fußball Satz", "no mint word"),
     ("Ungarn Fußball Satz MLH", "used / hinged / cover"),
