@@ -172,6 +172,18 @@
       "label": "Newer sets (after the want-list year)",
       "runs": [
         {
+          "started": "2026-12-21T22:41:53+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": null,
+          "checked": 835,
+          "matches": 14,
+          "error": "",
+          "countries": [
+            "belgien:2015:by-year"
+          ]
+        },
+        {
           "started": "2026-12-21T22:30:07+00:00",
           "trigger": "manual",
           "status": "ok",
@@ -186,5 +198,5 @@
       ]
     }
   },
-  "updated": "2026-12-21T22:30:07+00:00"
+  "updated": "2026-12-21T22:41:53+00:00"
 }
