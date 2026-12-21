@@ -92,10 +92,10 @@ def theme_words(cfg: dict) -> Words:
     return Words(word_re(t["mint"]), word_re(t["used"]), word_re(w["kleinbogen"]), word_re(w["zf"]))
 
 
-def country_search(key: str, country: dict, query: str) -> dict:
+def country_search(key: str, country: dict, *queries) -> dict:
     word = country.get("search", "")                        # e.g. Bosnia: Europe category + "Bosnien"
     return {"theme": key, "category_ids": country["category_id"],
-            "queries": [f"{word} {query}" if word else query]}
+            "queries": [f"{word} {q}" if word else q for q in queries]}
 
 
 def wanted_job(job: dict) -> tuple:

@@ -9,14 +9,17 @@ A listing is kept when ALL of these hold:
     year in the title, a Michel number above "after_michel" (optional) counts instead
   - it is a mint set, not a lot, in EUR, at or under the job's max price (rules of theme.py)
   - its Michel numbers are not all in the owned list (same variant letter; Block only with Block)
+Search: one per year ("2016 (postfrisch, ...)"), because one search returns at most 2,000 listings and
+a whole country has many more; with "after_michel" also one without a year.
 Listings without a Michel number cannot be compared with the owned list: own section, "please check".
 """
 
 import csv
 import re
+from collections import Counter
 from pathlib import Path
 
-from .core import DATA_DIR, now_utc
+from .core import DATA_DIR, log, now_utc
 from .matching import find_refs
 from .theme import compile_rules, reject_reason
 from .wantlist import parse_michel
@@ -79,18 +82,25 @@ def ref_name(r) -> str:
     return ("Block " if r.block else "") + f"{r.start}{v}" + (f"-{r.end}{v}" if r.end > r.start else "")
 
 
-def newer_job(job: dict, countries: dict, seen: list) -> tuple:
-    """-> (job with one search per country with "after_year", {country: owned}, problems, state keys).
+def year_queries(country: dict, query: str, this_year: int) -> list:
+    years = [f"{y} {query}" for y in range(country["after_year"] + 1, this_year + 1)]
+    return years + ([query] if country.get("after_michel") else [])
+
+
+def newer_job(job: dict, countries: dict, seen: list, this_year=None) -> tuple:
+    """-> (job with the searches of every country with "after_year", {country: owned}, problems, state keys).
     A country (or year) not in `seen` was never searched: its search has no "new since" limit."""
     from .scanner import country_search
+    this_year = this_year or now_utc().year
     searches, owned, problems, keys = [], {}, [], []
     for key in sorted(k for k, c in countries.items() if c.get("after_year")):
         if not countries[key].get("category_id"):
             problems.append(f"{countries[key]['label']}: after_year is set, but no eBay category_id in "
                             f"config/countries.json - not searched")
             continue
-        state_key = f"{key}:{countries[key]['after_year']}"
-        searches.append(dict(country_search(key, countries[key], job["query"]), first=state_key not in seen))
+        state_key = f"{key}:{countries[key]['after_year']}:by-year"
+        queries = year_queries(countries[key], job["query"], this_year)
+        searches.append(dict(country_search(key, countries[key], *queries), first=state_key not in seen))
         keys.append(state_key)
         owned[key], bad = load_owned(key)
         problems += bad
@@ -101,13 +111,17 @@ def newer_matches(job: dict, cfg: dict, found: dict, owned: dict, countries: dic
     """Per country: listings with a Michel number, then those to check by hand; cheapest first."""
     from .scanner import item_price, listing_row
     this_year, rules, keep = this_year or now_utc().year, compile_rules(cfg), []
+    why = Counter()                                         # for the log: counts only, no titles
     for item, tags in found.values():
         title, price = item.get("title", ""), item_price(item)
         year, refs = read_title(title, this_year)
         for key in sorted(t for t in tags if t in owned):
             c = countries[key]
-            if (not is_newer(year, refs, c, this_year) or is_owned(refs, owned[key])
-                    or reject_reason(title, price, job["max_eur"], rules, False)):
+            reason = ("not newer" if not is_newer(year, refs, c, this_year) else
+                      "owned" if is_owned(refs, owned[key]) else
+                      reject_reason(title, price, job["max_eur"], rules, False))
+            why[reason or "match"] += 1
+            if reason:
                 continue
             names = ", ".join(dict.fromkeys(ref_name(r) for r in refs))
             hit = (f"{year or 'no year in the title'} · Michel {names} · have it? add it to data/owned/{key}.csv"
@@ -115,4 +129,5 @@ def newer_matches(job: dict, cfg: dict, found: dict, owned: dict, countries: dic
             section = c["label"] + ("" if refs else ": no Michel number, please check")
             keep.append(((c["label"], not refs, price, title), listing_row(item, price, [hit], section)))
             break
+    log.info(f"  [{job['name']}] result: " + ", ".join(f"{n} {r}" for r, n in why.most_common()))
     return [row for _, row in sorted(keep, key=lambda k: k[0])]
