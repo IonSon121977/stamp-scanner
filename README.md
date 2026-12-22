@@ -9,7 +9,7 @@ own e-mail, log and "Run workflow" button: Romania 09:05, Motifs 09:20, Wanted 0
 | `romania` | 47169 Briefmarken aus Rumänien | sets on the Romania want list, at or under their max price | - |
 | `motifs` | 139790 Fußball motifs, 162069 Olympic Games motifs | mint sets ≤ 5 €, no mass-issue countries | 50 cheapest per theme |
 | `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
-| `newer` | category of each country with `after_year` | mint sets issued after that year, minus the ones you own | ≤ 5 € |
+| `newer` | category of each country with `after_year` | football and Olympic mint sets issued after that year, minus the ones you own | ≤ 5 € |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -51,7 +51,9 @@ Words are in `config/scanner.json` → `theme_rules` (a trailing `*` means "word
    and the used words.
 2. A set: Satz, kompl., Serie, Set, Block / Bl., "4v" / "4 Werte" (2 or more), or a Michel
    range / Block number. Single stamps are not sets.
-3. Not a lot: Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte.
+3. Not a lot: Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte. Not a sheet
+   (Kleinbogen, Sheet of 5, ...), unless the title also says Block or souvenir sheet; the `wanted` and
+   `newer` jobs leave out sheets too.
 4. No excluded country in the title (North Korea, Laos, Djibouti, ... see config;
    a general list of mass-issue countries, not an official one). Titles naming no country are kept.
 5. Theme: the category decides (Football / Olympics); found in both -> Olympics.
@@ -69,7 +71,7 @@ Your own lists, one per European country (file names: `config/countries.json`, e
 | `year` | year of issue (shown in the e-mail; may be empty) |
 | `title` | Football / Olympic Games / ... (shown in the e-mail) |
 | `price` | not used by the scanner |
-| `michel_price` | catalogue value (** column) |
+| `michel_price` | catalogue value (** column); for sets in EUR the nominal value |
 | `max_price` | your max price |
 | `wanted` | `yes` = search for this set (job `wanted`) |
 
@@ -82,24 +84,36 @@ listing is checked only against the list of the country whose search found it. K
 47169, Belgium 4744. **Bosnia** has no own category: it is searched in Europe (4742) with the
 word "Bosnien" (`"search": "Bosnien"`). A country with wanted rows but no `category_id` is shown
 as an error on the dashboard and not searched: add its category link first.
-The `wanted` job finds listings **new since its last run**, like every job: listings that were
-already online when you marked a row are not found.
+A new row (or a changed max price) is searched once, by its number, in all listings already online;
+after that only in listings **new since the last run**. A row without a Michel number is ignored.
 
 ## Newer sets (job `newer`, `data/owned/<country>.csv`)
 
 For years your want list does not cover. In `config/countries.json` give the country
 `"after_year": 2015` (= the list is complete up to and including 2015) and its `category_id`.
-Every mint set (≤ 5 €, no lots, no singles) with a later year in the title is e-mailed, except the
+Every football or Olympic mint set (≤ 5 €, no lots, no singles) with a later year in the title is e-mailed, except the
 sets in your owned list. The first year in the title counts.
 - **You own a set from the e-mail?** Add its Michel number to `data/owned/<country>.csv`
   (`michel;year;title`, only `michel` is needed: `4600-4603`, `Block 250`). It is not sent again,
   whoever sells it. The scanner only reads this file.
 - No Michel number in the title: cannot be compared, listed under "please check".
+- The title must have a football or Olympics word (`config/scanner.json` → `theme_rules` → `themes`).
 - No year in the title: missed, unless you also give `"after_michel": 4500` (the last Michel number
   of that year) and the title has a higher number.
 - eBay is searched once per year (`2016 (postfrisch, ...)`). A new country (or changed year) is first
   searched in all listings online (newest 2,000 per year), then only in new ones.
 - The log line `result:` counts why listings were left out (too expensive, not a set, ...).
+
+## Your collection (`data/collection/my_collection.csv`)
+
+What you have, worldwide, made from photos of your albums. **No job uses it yet**; it is prepared for a job
+that looks for missing Olympic sets. It is not the owned list of `newer`: a set added here is still e-mailed
+by `newer` unless it is also in `data/owned/`.
+
+Columns: `country;michel;variant;year;title;theme;stamps;perforation;complete;check;note`. The letter goes in
+`variant` (`Block 33` + `A`, not `Block 33 A`). Leave `michel` empty when the number is not known.
+`complete` = `no`: stamps are missing. `check` = `yes`: number or year uncertain.
+**The repo is public: anyone can see this list.**
 
 ## Want list
 
@@ -134,6 +148,7 @@ Rows without a Michel number are skipped (the importer prints them).
 | `scripts/sslib/` | library, one module per concern (max 400 lines, enforced by a test) |
 | `config/scanner.json` | marketplace, words, theme rules, jobs (categories, limits, max price) |
 | `data/wantlist/*.csv` | want lists |
+| `data/collection/my_collection.csv` | what you have |
 | `data/sent_items.json` | eBay item IDs already e-mailed (kept 120 days) |
 | `docs/index.html`, `docs/data/runs.json`, `docs/data/health.json` | dashboard, run log, problems |
 
