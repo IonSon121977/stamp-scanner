@@ -12,7 +12,8 @@ JOB = next(j for j in CFG["jobs"] if j["name"] == "newer")
 BE = {"belgien": {"label": "Belgium", "category_id": "4744", "after_year": 2015}}
 
 
-def matches(title, price=3.0, owned=(), countries=BE):
+def matches(title, price=3.0, owned=(), countries=BE, theme=" Fußball"):
+    title += theme
     it = {"itemId": "1", "title": title, "buyingOptions": ["FIXED_PRICE"],
           "price": {"value": str(price), "currency": "EUR"}}
     from sslib.wantlist import parse_michel
@@ -61,7 +62,7 @@ def test_owned_sets_are_hidden():
 
 def test_email_text_names_the_file_and_the_numbers_to_add():
     [m] = matches("Belgien 2016 Mi. 4600A-4603A Block 250 postfrisch")
-    assert m["hits"] == ["2016 · Michel 4600A-4603A, Block 250 · have it? add it to data/owned/belgien.csv"]
+    assert m["hits"] == ["Football · 2016 · Michel 4600A-4603A, Block 250 · have it? add it to data/owned/belgien.csv"]
     assert m["theme"] == "Belgium"
     [m] = matches("Belgien 2016 Satz postfrisch")
     assert m["theme"] == "Belgium: no Michel number, please check" and "not compared" in m["hits"][0]
@@ -88,11 +89,11 @@ def test_only_countries_with_a_year_and_a_category_are_searched():
     countries = {**BE, "ungarn": {"label": "Hungary", "category_id": "", "after_year": 2020},
                  "polen": {"label": "Poland", "category_id": "1"},
                  "bosnien": {"label": "Bosnia", "category_id": "4742", "search": "Bosnien", "after_year": 2017}}
-    job, _, problems, keys = newer_job(JOB, countries, ["belgien:2015:by-year"], 2018)
+    job, _, problems, keys = newer_job(JOB, countries, ["belgien:2015:by-year:themes"], 2018)
     q = JOB["query"]
     assert [(s["category_ids"], s["queries"], s["first"]) for s in job["searches"]] == [
         ("4744", [f"2016 {q}", f"2017 {q}", f"2018 {q}"], False), ("4742", [f"Bosnien 2018 {q}"], True)]
-    assert keys == ["belgien:2015:by-year", "bosnien:2017:by-year"] and len(problems) == 1 and "Hungary" in problems[0]
+    assert keys == ["belgien:2015:by-year:themes", "bosnien:2017:by-year:themes"] and len(problems) == 1 and "Hungary" in problems[0]
 
 
 def test_unreadable_owned_row_is_reported_by_the_job(monkeypatch, tmp_path):
@@ -117,3 +118,19 @@ def test_log_shows_why_listings_were_left_out_but_no_titles(caplog):
     assert "1 owned" in caplog.text
     matches("Belgien 2016 Satz postfrisch")
     assert "1 match" in caplog.text
+
+
+@pytest.mark.parametrize("word, theme", [
+    ("Fußball-WM", "Football"), ("Voetbal", "Football"), ("FIFA World Cup", "Football"), ("Olympia Rio", "Olympics"),
+    ("Jeux Olympiques", "Olympics"), ("Olympische Spelen", "Olympics"),
+    ("Tour de France", None), ("Vögel", None), ("", None),
+])
+def test_only_football_and_olympics(word, theme):
+    out = matches("Belgien 2016 Satz postfrisch ", theme=word)
+    assert [m["hits"][0].split(" · ")[0] for m in out] == ([theme] if theme else [])
+
+
+def test_log_counts_other_themes(caplog):
+    caplog.set_level("INFO")
+    matches("Belgien 2016 Satz postfrisch", 9.0, theme=" Vögel")
+    assert "1 not football / Olympics" in caplog.text
