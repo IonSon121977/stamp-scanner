@@ -206,8 +206,20 @@
       ]
     },
     "newer": {
-      "label": "Newer sets (after the want-list year)",
+      "label": "Newer football + Olympic sets",
       "runs": [
+        {
+          "started": "2026-12-22T15:20:04+00:00",
+          "trigger": "schedule",
+          "status": "ok",
+          "entries": null,
+          "checked": 821,
+          "matches": 0,
+          "error": "",
+          "searched": [
+            "belgien:2015:by-year:themes"
+          ]
+        },
         {
           "started": "2026-12-21T22:41:53+00:00",
           "trigger": "manual",
@@ -215,10 +227,7 @@
           "entries": null,
           "checked": 835,
           "matches": 14,
-          "error": "",
-          "countries": [
-            "belgien:2015:by-year"
-          ]
+          "error": ""
         },
         {
           "started": "2026-12-21T22:30:07+00:00",
@@ -227,13 +236,10 @@
           "entries": null,
           "checked": 2000,
           "matches": 0,
-          "error": "",
-          "countries": [
-            "belgien:2015"
-          ]
+          "error": ""
         }
       ]
     }
   },
-  "updated": "2026-12-22T15:16:15+00:00"
+  "updated": "2026-12-22T15:20:04+00:00"
 }
