@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-21T22:41:53+00:00",
+  "updated": "2026-12-22T14:55:29+00:00",
   "countries": [
     {
       "country": "Belgium",
       "file": "belgien.csv",
-      "sets": 2,
-      "wanted": 2
+      "sets": 6,
+      "wanted": 6
     },
     {
       "country": "Bosnia and Herzegovina",
