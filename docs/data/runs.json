@@ -131,6 +131,25 @@
       "label": "Wanted from country lists",
       "runs": [
         {
+          "started": "2026-12-22T15:16:15+00:00",
+          "trigger": "schedule",
+          "status": "ok",
+          "entries": 8,
+          "checked": 316,
+          "matches": 0,
+          "error": "",
+          "searched": [
+            "belgien:2814:1.00",
+            "belgien:Block 70:1.00",
+            "belgien:Block 206:5.74",
+            "belgien:4825:1.11",
+            "belgien:Block 246:8.33",
+            "belgien:5063:1.81",
+            "bosnien:446-447:1.20",
+            "bosnien:459:1.00"
+          ]
+        },
+        {
           "started": "2026-12-21T17:08:54+00:00",
           "trigger": "schedule",
           "status": "ok",
@@ -216,5 +235,5 @@
       ]
     }
   },
-  "updated": "2026-12-22T15:02:03+00:00"
+  "updated": "2026-12-22T15:16:15+00:00"
 }
