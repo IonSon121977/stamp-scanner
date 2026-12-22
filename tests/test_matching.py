@@ -109,3 +109,8 @@ def test_ungebraucht_is_not_read_as_used():
 def test_no_country_words_means_no_country_check():
     assert [e.michel for e, _ in match_listing("1932 Mi.Nr. 303-307 **", 5, ENTRIES, [], WORDS)] == ["303-307"]
     assert match_listing("Bulgarien Mi.Nr. 303-307 **", 5, ENTRIES, COUNTRY, WORDS) == []
+
+
+def test_dutch_blok_is_a_block_reference():
+    from sslib.matching import find_refs
+    assert [(r.start, r.block) for r in find_refs("België 2016 Blok 206 postfris")] == [(206, True)]

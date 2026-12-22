@@ -233,6 +233,7 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
                       listing(35, "Mi. 2814 postfrisch", 3.0, created=new),             # no country word: ok
                       listing(36, "Belgien Mi. 3000-3004 ** Fußball", 9.0, created=new),
                       listing(41, "Belgium Mi. 2814 mint", 2.0, created=new),           # "mint" counts
+                      listing(42, "Belgium Mi. 2814 MNH Sheet of 5", 2.0, created=new),  # a sheet
                       listing(37, "Belgien Mi. 2814 **", 3.01, created=new)],          # above max
              "4742": [listing(39, "Bosnien Mi. 459 ** Fußball", 1.0, created=new),
                       listing(40, "Bosnien Mi. 2814 **", 1.0, created=new)]}            # 2814 is Belgian
@@ -242,7 +243,7 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
     assert ("4742", "Bosnien (postfrisch, MNH, mint, ungebraucht)") in ebay.searches
     wanted = [h for s, h in mail.sent if s.startswith("[STAMPS] Wanted")]
     assert len(wanted) == 1 and "itm/33" in wanted[0] and "itm/35" in wanted[0] and "itm/41" in wanted[0]
-    assert all(f"itm/{i}" not in wanted[0] for i in (34, 36, 37, 38, 40))
+    assert all(f"itm/{i}" not in wanted[0] for i in (34, 36, 37, 38, 40, 42))
     assert "itm/39" in wanted[0] and "Bosnia and Herzegovina 459" in wanted[0]
     assert "Belgium 2814 · Football · Michel 12.00 € · max 3.00 €" in wanted[0]
     r = runs["jobs"]["wanted"]["runs"][0]
@@ -308,26 +309,60 @@ def test_newer_job_end_to_end():
     lst = newer.OWNED_DIR / "belgien.csv"
     lst.write_text("michel;year;title\n4600-4603;;\n", encoding="utf-8")
     old = "2026-10-01T07:00:00.000Z"
-    items = {"4744": [listing(50, "Belgien 2018 Mi. 4800-4803 postfrisch", 4.0, created=old),
-                      listing(51, "Belgien 2016 Mi. 4600-4603 postfrisch", 4.0, created=old),    # owned
-                      listing(52, "Belgien 2015 Satz postfrisch", 4.0, created=old),
-                      listing(53, "Belgien 2017 Satz postfrisch", 2.0, created=old)]}
+    items = {"4744": [listing(50, "Belgien 2018 Fußball Mi. 4800-4803 postfrisch", 4.0, created=old),
+                      listing(51, "Belgien 2016 Fußball Mi. 4600-4603 postfrisch", 4.0, created=old),    # owned
+                      listing(52, "Belgien 2015 Fußball Satz postfrisch", 4.0, created=old),
+                      listing(53, "Belgien 2017 Fußball Satz postfrisch", 2.0, created=old)]}
     env = dict(ENV, JOB="newer")
     seen = {"started": "2026-12-18T07:00:00+00:00", "trigger": "manual", "status": "ok"}
-    state.save_runs({"jobs": {"newer": {"label": "x", "runs": [dict(seen, countries=["belgien:2015"])]}}}, state.RUNS_F)
-    _, mail, _, runs = run(items, env=env)                    # never searched by year: old listings are read too
+    state.save_runs({"jobs": {"newer": {"label": "x", "runs": [dict(seen, countries=["belgien:2015:by-year"])]}}}, state.RUNS_F)
+    _, mail, _, runs = run(items, env=env)                    # rules changed: old listings are read again
     [(subject, html)] = mail.sent
     assert subject.endswith("2 new match(es)") and "itm/51" not in html and "itm/52" not in html
     assert html.index(">Belgium</td>") < html.index("itm/50") < html.index("please check</td>") < html.index("itm/53")
     assert "at or under 5.00" in html
-    assert runs["jobs"]["newer"]["runs"][0]["countries"] == ["belgien:2015:by-year"]
+    assert runs["jobs"]["newer"]["runs"][0]["searched"] == ["belgien:2015:by-year:themes"]
     assert lst.read_text(encoding="utf-8") == "michel;year;title\n4600-4603;;\n"      # never written
 
-    items["4744"].append(listing(54, "Belgien 2019 Satz postfrisch", 2.0, created=old))
+    assert "Football · 2018 · Michel 4800-4803" in html
+    items["4744"].append(listing(54, "Belgien 2019 Fußball Satz postfrisch", 2.0, created=old))
     _, mail, _, runs = run(items, env=env)                    # now only listings since the last run
     assert mail.sent == [] and runs["jobs"]["newer"]["runs"][0]["checked"] == 0
 
 
 def test_only_the_last_ok_run_counts_as_searched():
     runs = {"jobs": {"newer": {"runs": [{"status": "error", "countries": ["a:1"]}, {"status": "ok", "countries": ["b:2"]}]}}}
-    assert state.seen_countries(runs, "newer") == ["b:2"] and state.seen_countries({}, "newer") == []
+    assert state.already_searched(runs, "newer") == ["b:2"] and state.already_searched({}, "newer") == []
+
+
+def test_wanted_new_row_is_searched_once_in_all_listings_already_online():
+    from sslib import catalogue
+    catalogue.CATALOGUE_DIR.mkdir()
+    lst = catalogue.CATALOGUE_DIR / "belgien.csv"
+    head = "michel;year;title;price;michel_price;max_price;wanted\n"
+    lst.write_text(head + "2814;1998;Football;;2.00;;yes\n;2024;Olympic Games;;14.40;12.24;yes\n", encoding="utf-8")
+    env, q = dict(ENV, JOB="wanted"), "(postfrisch, MNH, mint, ungebraucht)"
+    old = "2026-10-01T07:00:00.000Z"
+    items = {"4744": [listing(60, "Belgien 2016 Block 206 postfrisch", 6.0, created=old)]}
+    _, _, ebay, runs = run(items, env=env)
+    assert ebay.searches == [("4744", q), ("4744", f"2814 {q}")]               # no number: not searched
+    assert runs["jobs"]["wanted"]["runs"][0]["status"] == "ok"
+    _, _, ebay, _ = run(items, env=env)
+    assert ebay.searches == [("4744", q)]                                      # known row: new listings only
+
+    with lst.open("a", encoding="utf-8") as f:
+        f.write("Block 206;2016;Olympic Games Rio;;6.75;5.74;yes\n")
+    _, mail, ebay, runs = run(items, env=env)
+    assert ebay.searches == [("4744", q), ("4744", f"206 {q}")] and mail.sent == []      # 6.00 is above 5.74
+    lst.write_text(lst.read_text(encoding="utf-8").replace("5.74", "6.10"), encoding="utf-8")
+    _, mail, ebay, runs = run(items, env=env)                                  # higher max price: again
+    assert ebay.searches[1:] == [("4744", f"206 {q}")] and len(mail.sent) == 1 and "itm/60" in mail.sent[0][1]
+    first, *older = runs["jobs"]["wanted"]["runs"]
+    assert first["searched"] == ["belgien:2814:1.00", "belgien:Block 206:6.10"]
+    assert len(older) == 3 and not any("searched" in r for r in older)         # the log stays small
+
+
+def test_searched_list_is_kept_when_a_later_run_fails_and_old_name_is_read():
+    runs = {"jobs": {"wanted": {"label": "x", "runs": [{"status": "ok", "searched": ["a"]}]}}}
+    state.record_run(runs, "wanted", "x", {"started": "s", "status": "email failed", "searched": ["a", "b"]}, 60)
+    assert state.already_searched(runs, "wanted") == ["a"]

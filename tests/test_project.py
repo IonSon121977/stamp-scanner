@@ -24,7 +24,7 @@ def test_four_scan_workflows_one_per_job():
         for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
             assert f"secrets.{secret}" in wf
         assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
-        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf     # the owner's lists: never committed
+        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf     # the owner's lists: never committed
 
 
 def test_config_jobs_point_to_existing_want_lists():
@@ -81,9 +81,12 @@ def test_committed_country_lists_are_readable_and_wanted_rows_complete():
     entries, problems = wanted_entries(real, countries)
     assert problems == []
     got = {k: [(e.michel, e.max_eur) for e in v] for k, v in entries.items()}
-    assert got["belgien"] == [("2814", 1.0), ("Block 70", 1.0)]          # 0.50 / 0.62 -> 1 EUR floor
+    assert got["belgien"] == [("2814", 1.0), ("Block 70", 1.0),          # 0.50 / 0.62 -> 1 EUR floor
+                              ("Block 206", 5.74), ("4825", 1.11), ("Block 246", 8.33), ("5063", 1.81)]   # 85 % of nominal
     assert got["bosnien"] == [("446-447", 1.2), ("459", 1.0)]            # 0.90 -> 1 EUR floor
-    assert [e.description for e in entries["belgien"]] == ["Football 1998", "Football 1998"]
+    assert [e.description for e in entries["belgien"]] == [
+        "Football 1998", "Football 1998", "Olympic Games Rio 2016", "Football World Cup Russia 2018",
+        "Olympic Games Antwerp 1920 (Iconic stamps) 2020", "Olympic Games Tokyo 2021"]
     assert [e.description for e in entries["bosnien"]] == ["Football 2006", "Football 2006"]
 
 
@@ -96,3 +99,44 @@ def test_every_committed_country_row_has_a_year_and_owned_lists_are_readable():
     for f in (ROOT / "data" / "owned").glob("*.csv"):
         assert f.stem in load_countries() and f.read_text(encoding="utf-8").startswith("michel;")
         assert load_owned(f.stem, f.parent)[1] == []
+
+
+def test_euro_sets_cost_85_percent_of_the_nominal_value():
+    """Owner's rule for sets with a nominal value in EUR; checks rows without a Michel number too."""
+    import csv
+    with (ROOT / "data" / "catalogue" / "belgien.csv").open(encoding="utf-8", newline="") as f:
+        rows = [r for r in csv.DictReader(f, delimiter=";") if int(r["year"]) > 2015 and r["max_price"]]
+    assert len(rows) == 9
+    for r in rows:
+        assert abs(float(r["max_price"]) - 0.85 * float(r["michel_price"])) < 0.0051, r["title"]
+
+
+def test_collection_list_can_be_used_by_a_job():
+    """The owner's own collection (made from album photos): every row must be readable by the scanner's Michel parser."""
+    import csv
+    from sslib.wantlist import parse_michel
+    with (ROOT / "data" / "collection" / "my_collection.csv").open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f, delimiter=";")
+        rows = list(reader)
+    assert reader.fieldnames == ["country", "michel", "variant", "year", "title", "theme", "stamps", "perforation",
+                                 "complete", "check", "note"]
+    assert rows
+    seen = set()
+    for r in rows:
+        name = f"{r['country']} {r['michel']} {r['year']} {r['title']}"
+        assert None not in r and None not in r.values(), f"{name}: wrong number of columns"
+        assert r["country"] and r["title"] and re.fullmatch(r"(18|19|20)\d\d", r["year"]), name
+        assert r["theme"] in {"Olympics", "Football", "Sport"} and r["perforation"] in {"perforated", "imperforate"}, name
+        assert r["complete"] in {"yes", "no"} and r["check"] in {"yes", ""} and int(r["stamps"]) > 0, name
+        assert re.fullmatch(r"((II?|III) )?[A-Za-z]|", r["variant"]), f"{name}: variant {r['variant']}"
+        assert r["complete"] == "yes" or r["note"], f"{name}: say in the note what is missing"
+        key = (r["country"], r["michel"] or r["title"], r["variant"], r["title"])
+        assert key not in seen, f"{name}: twice in the list"
+        seen.add(key)
+        if not r["michel"]:
+            continue                                           # number not known yet
+        p = parse_michel(r["michel"])
+        assert p and not p["variant"], f"{name}: number not readable (the letter goes in the column variant)"
+        size = p["end"] - p["start"] + 1
+        if p["kind"] != "Block":
+            assert int(r["stamps"]) == size if r["complete"] == "yes" else int(r["stamps"]) < size, f"{name}: stamps"
