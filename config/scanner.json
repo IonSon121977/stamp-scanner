@@ -82,6 +82,29 @@
       "Album",
       "Steckkarte*"
     ],
+    "sheets": [
+      "Kleinbogen*",
+      "Kleinbögen",
+      "Klbg",
+      "KB",
+      "Bogen",
+      "Zehnerbogen",
+      "Sheet",
+      "Sheets",
+      "Sheetlet*",
+      "Minisheet*",
+      "Feuillet*",
+      "Velletje*"
+    ],
+    "blocks": [
+      "Block",
+      "Blocks",
+      "Bl.",
+      "Bloc",
+      "Blok",
+      "Souvenir sheet*",
+      "S/S"
+    ],
     "set_words": [
       "Satz",
       "Sätze",
@@ -94,6 +117,8 @@
       "Block",
       "Bl.",
       "Blocks",
+      "Bloc",
+      "Blok",
       "Souvenir sheet*",
       "S/S"
     ],
@@ -114,6 +139,7 @@
         "Fussball*",
         "Football*",
         "Soccer",
+        "Voetbal*",
         "WM",
         "EM",
         "Weltmeisterschaft*",
@@ -243,7 +269,7 @@
     },
     {
       "name": "newer",
-      "label": "Newer sets (after the want-list year)",
+      "label": "Newer football + Olympic sets",
       "type": "newer",
       "max_eur": 5.0,
       "query": "(postfrisch, MNH, mint, ungebraucht)"
