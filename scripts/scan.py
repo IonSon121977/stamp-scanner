@@ -18,8 +18,8 @@ from sslib.health import (drop_removed_scopes, job_issues, mark_alerted, notify_
 from sslib.html_email import matches_html  # noqa: E402
 from sslib.notify import send_email  # noqa: E402
 from sslib.scanner import scan_job  # noqa: E402
-from sslib.state import (cutoff_for, drop_removed_jobs, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
-                         record_run, save_runs, save_sent, scheduled_run_today, seen_countries)
+from sslib.state import (already_searched, cutoff_for, drop_removed_jobs, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
+                         record_run, save_runs, save_sent, scheduled_run_today)
 
 
 def should_run(now, runs: dict, cfg: dict, forced: bool, jobs=None) -> bool:
@@ -36,7 +36,7 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
     cutoff = cutoff_for(runs, job["name"], cfg["new_listing_margin_minutes"])
     log.info(f"[{job['name']}] new listings since: {cutoff.isoformat() if cutoff else 'first run (all)'}")
     try:
-        result = scan_job(dict(job, seen=seen_countries(runs, job["name"])), cfg, search, sent, cutoff)
+        result = scan_job(dict(job, seen=already_searched(runs, job["name"])), cfg, search, sent, cutoff)
     except Exception as e:                      # keep the other jobs and the run log going
         result = {"entries": 0, "checked": 0, "matches": [], "errors": [f"{type(e).__name__}: {e}"[:200]],
                   "totals": {}, "queries": []}
@@ -51,7 +51,7 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
         else:
             status = "email failed"
-    extra = {"countries": result["seen"]} if result.get("seen") is not None else {}
+    extra = {"searched": result["seen"]} if result.get("seen") is not None else {}
     record_run(runs, job["name"], job["label"], {
         "started": now.isoformat(timespec="seconds"), "trigger": trigger, "status": status,
         "entries": result["entries"], "checked": result["checked"], "matches": len(result["matches"]),
