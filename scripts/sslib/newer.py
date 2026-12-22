@@ -1,12 +1,13 @@
-"""newer.py -- sets issued after the last year the owner's want list covers (job "newer").
+"""newer.py -- football and Olympic sets issued after the last year the owner's want list covers (job "newer").
 
 config/countries.json "after_year": 2015 = the owner knows what is missing up to 2015; from 2016 on
-there is no list of missing sets. So everything newer is sent, except what the owner already has
+there is no list of missing sets. So every newer football / Olympic set is sent, except what the owner already has
 (data/owned/<country>.csv, column "michel"; READ ONLY, only the owner edits it).
 
 A listing is kept when ALL of these hold:
   - it is newer: the first year in the title is after "after_year" (and not in the future); with no
     year in the title, a Michel number above "after_michel" (optional) counts instead
+  - the title has a football or Olympics word (config "theme_rules" -> "themes")
   - it is a mint set, not a lot, in EUR, at or under the job's max price (rules of theme.py)
   - its Michel numbers are not all in the owned list (same variant letter; Block only with Block)
 Search: one per year ("2016 (postfrisch, ...)"), because one search returns at most 2,000 listings and
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from .core import DATA_DIR, log, now_utc
 from .matching import find_refs
-from .theme import compile_rules, reject_reason
+from .theme import compile_rules, pick_theme, reject_reason
 from .wantlist import parse_michel
 
 OWNED_DIR = DATA_DIR / "owned"
@@ -98,7 +99,7 @@ def newer_job(job: dict, countries: dict, seen: list, this_year=None) -> tuple:
             problems.append(f"{countries[key]['label']}: after_year is set, but no eBay category_id in "
                             f"config/countries.json - not searched")
             continue
-        state_key = f"{key}:{countries[key]['after_year']}:by-year"
+        state_key = f"{key}:{countries[key]['after_year']}:by-year:themes"
         queries = year_queries(countries[key], job["query"], this_year)
         searches.append(dict(country_search(key, countries[key], *queries), first=state_key not in seen))
         keys.append(state_key)
@@ -115,17 +116,19 @@ def newer_matches(job: dict, cfg: dict, found: dict, owned: dict, countries: dic
     for item, tags in found.values():
         title, price = item.get("title", ""), item_price(item)
         year, refs = read_title(title, this_year)
+        theme = pick_theme(title, set(), rules)                # words in the title only
         for key in sorted(t for t in tags if t in owned):
             c = countries[key]
             reason = ("not newer" if not is_newer(year, refs, c, this_year) else
+                      "not football / Olympics" if not theme else
                       "owned" if is_owned(refs, owned[key]) else
                       reject_reason(title, price, job["max_eur"], rules, False))
             why[reason or "match"] += 1
             if reason:
                 continue
             names = ", ".join(dict.fromkeys(ref_name(r) for r in refs))
-            hit = (f"{year or 'no year in the title'} · Michel {names} · have it? add it to data/owned/{key}.csv"
-                   if refs else f"{year} · no Michel number in the title: not compared with your owned list")
+            hit = (f"{theme} · {year or 'no year in the title'} · Michel {names} · have it? add it to data/owned/{key}.csv"
+                   if refs else f"{theme} · {year} · no Michel number in the title: not compared with your owned list")
             section = c["label"] + ("" if refs else ": no Michel number, please check")
             keep.append(((c["label"], not refs, price, title), listing_row(item, price, [hit], section)))
             break
