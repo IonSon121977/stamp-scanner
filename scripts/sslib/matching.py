@@ -21,7 +21,7 @@ _LETTER_BEFORE = r"(?<![^\W\d_])"
 _NO_LETTER_AFTER = r"(?![^\W\d_])"
 _MICHEL = re.compile(_LETTER_BEFORE + r"(?:michel|mi)(?:[\s.\-]*(?:nr|no)" + _NO_LETTER_AFTER +
                      r")?[\s.:\-]*(?=\d)", re.I)
-_BLOCK = re.compile(_LETTER_BEFORE + r"(?:block|bloc|blk|bl)[\s.]*(?:nr[\s.]*)?(?=\d)", re.I)
+_BLOCK = re.compile(_LETTER_BEFORE + r"(?:block|bloc|blok|blk|bl)[\s.]*(?:nr[\s.]*)?(?=\d)", re.I)
 _REF = re.compile(r"(?P<a>\d{1,5})(?P<va>[a-z](?![^\W\d_]))?"
                   r"(?:\s*(?:-|–|/|bis)\s*(?P<b>\d{1,5})(?P<vb>[a-z](?![^\W\d_]))?)?"
                   r"(?:\s+(?P<vs>[abxy])(?![\w]))?(?!\d)", re.I)

@@ -5,6 +5,7 @@ A listing is kept when ALL of these hold (words in config "theme_rules"):
   - a set: Satz, kompl., Serie, Set, Block, "4v" / "4 Werte" (2 or more), or a Michel range or
     Block number in the title -- no single stamps
   - not a lot (Sammlung, Lot, Konvolut, Posten, Restposten, Partie, Album, Steckkarte)
+  - not a sheet (Kleinbogen, Sheet of 5, ...); a title that also says Block / souvenir sheet is a block
   - no excluded country in the title (only jobs with "exclude_countries"; titles that name no
     country are kept)
   - a theme: the theme of the category it was found in, else a theme word in the title;
@@ -27,6 +28,8 @@ class Rules:
     used: object
     lots: object
     sets: object
+    sheets: object
+    blocks: object
     countries: object
     themes: dict           # theme -> compiled words, in theme_order
     order: list
@@ -35,6 +38,7 @@ class Rules:
 def compile_rules(cfg: dict) -> Rules:
     r = cfg["theme_rules"]
     return Rules(word_re(r["mint"]), word_re(r["used"]), word_re(r["lots"]), word_re(r["set_words"]),
+                 word_re(r["sheets"]), word_re(r["blocks"]),
                  word_re(r["excluded_countries"]), {t: word_re(r["themes"][t]) for t in r["theme_order"]},
                  list(r["theme_order"]))
 
@@ -45,6 +49,12 @@ def is_set(title: str, rules: Rules) -> bool:
     if any(int(m.group(1)) >= 2 for m in _COUNT.finditer(title)):
         return True
     return any(r.block or r.end > r.start for r in find_refs(title))
+
+
+def is_sheet(title: str, rules: Rules) -> bool:
+    """The owner collects sets and blocks, no sheets (jobs motifs, wanted, newer)."""
+    return rules.sheets.search(title) is not None and rules.blocks.search(title) is None \
+        and not any(r.block for r in find_refs(title))
 
 
 def pick_theme(title: str, category_themes: set, rules: Rules):
@@ -66,6 +76,8 @@ def reject_reason(title: str, price, max_eur: float, rules: Rules, check_countri
         return "no mint word"
     if rules.lots.search(title):
         return "lot / collection"
+    if is_sheet(title, rules):
+        return "sheet"
     if check_countries and rules.countries.search(title):
         return "excluded country"
     if not is_set(title, rules):

@@ -98,13 +98,15 @@ def country_search(key: str, country: dict, *queries) -> dict:
             "queries": [f"{word} {q}" if word else q for q in queries]}
 
 
-def wanted_job(job: dict) -> tuple:
-    """-> (job with one search per country that has wanted rows, in the country's own category,
-    {country: [Entry]}, problems). A country without category_id is reported and not searched."""
+def wanted_job(job: dict, seen: list) -> tuple:
+    """-> (job with its searches, {country: [Entry]}, problems, state keys). One search per country that
+    has wanted rows, in its own category, for new listings. A row not in `seen` (new, or its max price
+    was changed) also gets one search for its number in all listings already online.
+    A country without category_id is reported and not searched."""
     from .catalogue import load_countries, wanted_entries
     countries = load_countries()
     entries, problems = wanted_entries(countries=countries)
-    searches = []
+    searches, keys = [], []
     for key in sorted(entries):
         if not countries[key].get("category_id"):
             problems.append(f"{key}.csv: no eBay category_id for {countries[key]['label']} in "
@@ -112,16 +114,24 @@ def wanted_job(job: dict) -> tuple:
             del entries[key]
             continue
         searches.append(country_search(key, countries[key], job["query"]))
-    return dict(job, searches=searches), entries, problems
+        for e in entries[key]:
+            row = f"{key}:{e.michel}:{e.max_eur:.2f}"
+            keys.append(row)
+            if row not in seen:
+                searches.append(dict(country_search(key, countries[key], f"{e.start} {job['query']}"), first=True))
+    return dict(job, searches=searches), entries, problems, keys
 
 
 def wanted_matches(entries: dict, cfg: dict, found: dict) -> list:
     """The country of a listing is the country whose category search found it."""
     from .catalogue import load_countries
-    countries, words = load_countries(), theme_words(cfg)
+    from .theme import compile_rules, is_sheet
+    countries, words, rules = load_countries(), theme_words(cfg), compile_rules(cfg)
     matches = []
     for item, tags in found.values():
         title, price = item.get("title", ""), item_price(item)
+        if is_sheet(title, rules):
+            continue
         for key in sorted(t for t in tags if t in entries):
             hits = match_listing(title, price, entries[key], [], words)
             if hits:
@@ -136,7 +146,7 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     """search(query, category, cutoff) -> (items, info). Returns counts, matches and errors."""
     problems, wanted, seen = [], None, None
     if job["type"] == "catalogue_wanted":
-        job, wanted, problems = wanted_job(job)
+        job, wanted, problems, seen = wanted_job(job, job.get("seen", []))
     elif job["type"] == "newer":
         from .catalogue import load_countries
         from .newer import newer_job, newer_matches

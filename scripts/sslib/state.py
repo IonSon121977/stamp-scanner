@@ -46,6 +46,10 @@ def load_runs(path=None) -> dict:
 def record_run(runs: dict, job: str, label: str, record: dict, keep: int) -> None:
     j = runs.setdefault("jobs", {}).setdefault(job, {"label": label, "runs": []})
     j["label"] = label
+    if record.get("status") == "ok" and "searched" in record:      # only the newest list is needed
+        for r in j["runs"]:
+            r.pop("searched", None)
+            r.pop("countries", None)
     j["runs"] = ([record] + j["runs"])[:keep]
     runs["updated"] = record["started"]
 
@@ -65,11 +69,12 @@ def cutoff_for(runs: dict, job: str, margin_minutes: int):
     return None
 
 
-def seen_countries(runs: dict, job: str) -> list:
-    """Countries (with their year) searched by the last run without error -- job "newer"."""
+def already_searched(runs: dict, job: str) -> list:
+    """What the last run without error had searched in all listings online: countries with their year
+    (job "newer"), rows with their max price (job "wanted")."""
     for r in (runs.get("jobs", {}).get(job) or {}).get("runs", []):
         if r.get("status") == "ok":
-            return r.get("countries", [])
+            return r.get("searched") or r.get("countries", [])      # "countries": name until 22 Dec 2026
     return []
 
 
