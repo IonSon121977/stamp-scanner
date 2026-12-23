@@ -1,0 +1,551 @@
+{
+ "_note": "Job olympic: how sellers write the countries of data/olympic/europe.csv in a title or as an eBay category name. * at the end = word starts with; ^ in front = only at the start of the title. narrower: 'Deutschland DDR' is the GDR, not Germany (Bund). other: a title with one of these countries is never compared with the list.",
+ "names": {
+  "Albania": [
+   "Albanien",
+   "Albania",
+   "Albanie",
+   "Shqip*"
+  ],
+  "Andorra (French)": [
+   "Andorra",
+   "Andorre",
+   "Andorra franz*",
+   "Andorra (franz*",
+   "Andorra-Franz*",
+   "Französisch-Andorra",
+   "Französisch Andorra",
+   "Franz. Andorra",
+   "Andorra frz*"
+  ],
+  "Andorra (Spanish)": [
+   "Andorra",
+   "Andorre",
+   "Andorra span*",
+   "Andorra (span*",
+   "Andorra-Span*",
+   "Spanisch-Andorra",
+   "Spanisch Andorra",
+   "Span. Andorra"
+  ],
+  "Austria": [
+   "Österreich*",
+   "Oesterreich*",
+   "Austria",
+   "Autriche"
+  ],
+  "Belarus": [
+   "Weißrussland",
+   "Weissrussland",
+   "Weißrußland",
+   "Belarus"
+  ],
+  "Bosnia and Herzegovina": [
+   "Bosnien*",
+   "Bosnia*",
+   "Bosnie*"
+  ],
+  "Bosnia: Croatian Post Mostar": [
+   "Mostar",
+   "Kroatische Post"
+  ],
+  "Bosnia: Republika Srpska": [
+   "Republika Srpska",
+   "Serbische Republik",
+   "Srpska"
+  ],
+  "Bulgaria": [
+   "Bulgarien",
+   "Bulgaria",
+   "Bulgarie"
+  ],
+  "Croatia": [
+   "Kroatien",
+   "Croatia",
+   "Hrvatska",
+   "Croatie"
+  ],
+  "Cyprus": [
+   "Zypern",
+   "Cyprus",
+   "Chypre"
+  ],
+  "Czech Republic": [
+   "Tschechien",
+   "Tschechische Republik",
+   "Czech Republic",
+   "Czechia"
+  ],
+  "Czechoslovakia": [
+   "Tschechoslowakei",
+   "CSSR",
+   "ČSSR",
+   "CSR",
+   "ČSR",
+   "Czechoslovakia",
+   "Ceskoslovensko",
+   "Československo"
+  ],
+  "Denmark": [
+   "Dänemark",
+   "Daenemark",
+   "Denmark",
+   "Danmark"
+  ],
+  "Estonia": [
+   "Estland",
+   "Estonia",
+   "Eesti"
+  ],
+  "Finland": [
+   "Finnland",
+   "Finland",
+   "Suomi"
+  ],
+  "France": [
+   "Frankreich",
+   "France"
+  ],
+  "German Reich": [
+   "Deutsches Reich",
+   "German Reich",
+   "Dt. Reich",
+   "Dt.Reich",
+   "III. Reich",
+   "3. Reich",
+   "Drittes Reich",
+   "Third Reich"
+  ],
+  "Germany (Berlin)": [
+   "Berlin West",
+   "Berlin (West)",
+   "West-Berlin",
+   "Westberlin",
+   "West Berlin",
+   "Berlin-West",
+   "^Berlin"
+  ],
+  "Germany (Bund)": [
+   "Bund",
+   "BRD",
+   "Bundesrepublik",
+   "Deutschland",
+   "Germany",
+   "Federal Republic",
+   "FRG",
+   "Allemagne"
+  ],
+  "Germany (GDR)": [
+   "DDR",
+   "GDR",
+   "East Germany"
+  ],
+  "Gibraltar": [
+   "Gibraltar"
+  ],
+  "Great Britain": [
+   "Großbritannien",
+   "Grossbritannien",
+   "Great Britain",
+   "England",
+   "United Kingdom",
+   "GB",
+   "UK"
+  ],
+  "Greece": [
+   "Griechenland",
+   "Greece",
+   "Hellas",
+   "Grèce"
+  ],
+  "Greenland": [
+   "Grönland",
+   "Groenland",
+   "Greenland"
+  ],
+  "Guernsey": [
+   "Guernsey"
+  ],
+  "Hungary": [
+   "Ungarn",
+   "Hungary",
+   "Magyar*",
+   "Hongrie"
+  ],
+  "Iceland": [
+   "Island",
+   "Iceland"
+  ],
+  "Ireland": [
+   "Irland",
+   "Ireland",
+   "Eire"
+  ],
+  "Isle of Man": [
+   "Isle of Man",
+   "Insel Man"
+  ],
+  "Italy": [
+   "Italien",
+   "Italy",
+   "Italia"
+  ],
+  "Jersey": [
+   "Jersey"
+  ],
+  "Kosovo": [
+   "Kosovo"
+  ],
+  "Latvia": [
+   "Lettland",
+   "Latvia",
+   "Latvija"
+  ],
+  "Liechtenstein": [
+   "Liechtenstein"
+  ],
+  "Lithuania": [
+   "Litauen",
+   "Lithuania",
+   "Lietuva"
+  ],
+  "Luxembourg": [
+   "Luxemburg",
+   "Luxembourg"
+  ],
+  "Malta": [
+   "Malta"
+  ],
+  "Moldova": [
+   "Moldawien",
+   "Moldau",
+   "Moldova",
+   "Moldavia"
+  ],
+  "Monaco": [
+   "Monaco"
+  ],
+  "Montenegro": [
+   "Montenegro"
+  ],
+  "Netherlands": [
+   "Niederlande",
+   "Holland",
+   "Netherlands",
+   "Nederland"
+  ],
+  "North Macedonia": [
+   "Mazedonien",
+   "Makedonien",
+   "Nordmazedonien",
+   "Macedonia"
+  ],
+  "Northern Cyprus": [
+   "Türkisch-Zypern",
+   "Türkisch Zypern",
+   "Türk. Zypern",
+   "Zypern türk*",
+   "Zypern (türk*",
+   "Zypern-Türk*",
+   "Nordzypern",
+   "Turkish Cyprus",
+   "Northern Cyprus",
+   "North Cyprus",
+   "KKTC"
+  ],
+  "Norway": [
+   "Norwegen",
+   "Norway",
+   "Norge"
+  ],
+  "Poland": [
+   "Polen",
+   "Poland",
+   "Polska",
+   "Pologne"
+  ],
+  "Portugal": [
+   "Portugal"
+  ],
+  "Russia": [
+   "Russland",
+   "Rußland",
+   "Russia",
+   "Russische Föderation"
+  ],
+  "Saar": [
+   "Saar",
+   "Saarland"
+  ],
+  "San Marino": [
+   "San Marino"
+  ],
+  "Serbia": [
+   "Serbien",
+   "Serbia",
+   "Srbija"
+  ],
+  "Serbia and Montenegro": [
+   "Serbien und Montenegro",
+   "Serbien & Montenegro",
+   "Serbien-Montenegro",
+   "Serbien + Montenegro",
+   "Serbien Montenegro",
+   "Serbia and Montenegro",
+   "Serbia & Montenegro",
+   "Jugoslawien"
+  ],
+  "Serbian Krajina": [
+   "Krajina"
+  ],
+  "Slovakia": [
+   "Slowakei",
+   "Slovakia",
+   "Slovensko"
+  ],
+  "Slovenia": [
+   "Slowenien",
+   "Slovenia",
+   "Slovenija"
+  ],
+  "Spain": [
+   "Spanien",
+   "Spain",
+   "España",
+   "Espana"
+  ],
+  "Sweden": [
+   "Schweden",
+   "Sweden",
+   "Sverige"
+  ],
+  "Switzerland": [
+   "Schweiz",
+   "Switzerland",
+   "Helvetia",
+   "Suisse"
+  ],
+  "Switzerland (IOC)": [
+   "IOK Lausanne",
+   "Internationales Olympisches Komitee",
+   "Ämter Schweiz"
+  ],
+  "Trieste B": [
+   "Triest Zone B",
+   "Triest B",
+   "Trieste B",
+   "Trieste Zone B",
+   "Triest (Zone B)",
+   "Triest Jugoslaw*"
+  ],
+  "Turkey": [
+   "Türkei",
+   "Tuerkei",
+   "Turkey",
+   "Türkiye"
+  ],
+  "UN Geneva": [
+   "UNO Genf",
+   "UN Genf",
+   "Vereinte Nationen Genf",
+   "UNO-Genf",
+   "UN Geneva",
+   "United Nations Geneva"
+  ],
+  "UN Vienna": [
+   "UNO Wien",
+   "UN Wien",
+   "Vereinte Nationen Wien",
+   "UNO-Wien",
+   "UN Vienna",
+   "United Nations Vienna"
+  ],
+  "USSR": [
+   "UdSSR",
+   "Sowjetunion",
+   "USSR",
+   "Soviet Union",
+   "CCCP",
+   "URSS",
+   "Russland",
+   "Rußland",
+   "Russia"
+  ],
+  "Ukraine": [
+   "Ukraine",
+   "Ukraina"
+  ],
+  "Vatican": [
+   "Vatikan*",
+   "Vatican*"
+  ],
+  "Yugoslavia": [
+   "Jugoslawien",
+   "Yugoslavia",
+   "Jugoslavija"
+  ],
+  "Åland Islands": [
+   "Åland*",
+   "Aland",
+   "Alandinseln",
+   "Aland-Inseln"
+  ]
+ },
+ "narrower": {
+  "Germany (Bund)": [
+   "Germany (GDR)",
+   "Germany (Berlin)",
+   "German Reich",
+   "Saar"
+  ],
+  "Bosnia and Herzegovina": [
+   "Bosnia: Croatian Post Mostar",
+   "Bosnia: Republika Srpska"
+  ],
+  "Croatia": [
+   "Bosnia: Croatian Post Mostar"
+  ],
+  "Yugoslavia": [
+   "Trieste B"
+  ],
+  "Serbia and Montenegro": [
+   "Trieste B"
+  ],
+  "Italy": [
+   "Trieste B"
+  ],
+  "Switzerland": [
+   "Switzerland (IOC)",
+   "UN Geneva"
+  ],
+  "Austria": [
+   "UN Vienna"
+  ],
+  "France": [
+   "Andorra (French)"
+  ],
+  "Spain": [
+   "Andorra (Spanish)"
+  ],
+  "Serbia": [
+   "Serbian Krajina",
+   "Bosnia: Republika Srpska"
+  ],
+  "Turkey": [
+   "Northern Cyprus"
+  ],
+  "Finland": [
+   "Åland Islands"
+  ],
+  "Denmark": [
+   "Greenland"
+  ],
+  "Great Britain": [
+   "Gibraltar",
+   "Guernsey",
+   "Jersey",
+   "Isle of Man"
+  ]
+ },
+ "other": [
+  "Rumänien",
+  "Romania",
+  "Belgien",
+  "Belgium",
+  "Belgique",
+  "Färöer",
+  "Faroe*",
+  "Armenien",
+  "Georgien",
+  "Aserbaidschan",
+  "Kasachstan",
+  "Kirgisien",
+  "Usbekistan",
+  "Tadschikistan",
+  "Turkmenistan",
+  "Paraguay",
+  "Uruguay",
+  "Panama",
+  "Haiti",
+  "Dominikanische*",
+  "Dominica*",
+  "Ecuador",
+  "Kolumbien",
+  "Bolivien",
+  "Venezuela",
+  "Peru",
+  "Chile",
+  "Argentinien",
+  "Nicaragua",
+  "Costa Rica",
+  "Honduras",
+  "Guatemala",
+  "El Salvador",
+  "Kuba",
+  "Cuba",
+  "Libanon",
+  "Syrien",
+  "Jordanien",
+  "Irak",
+  "Iran",
+  "Kuwait",
+  "Katar",
+  "Qatar",
+  "Bahrain",
+  "Oman",
+  "Dubai",
+  "Aden",
+  "Khor Fakkan",
+  "Afghanistan",
+  "Indien",
+  "Pakistan",
+  "Nepal",
+  "Bhutan",
+  "Indonesien",
+  "Philippinen",
+  "Vietnam",
+  "Thailand",
+  "Taiwan",
+  "Israel",
+  "Ägypten",
+  "Libyen",
+  "Tunesien",
+  "Algerien",
+  "Marokko",
+  "Sudan",
+  "Äthiopien",
+  "Somalia",
+  "Kenia",
+  "Ghana",
+  "Nigeria",
+  "Senegal",
+  "Elfenbeinküste",
+  "Kamerun",
+  "Gabun",
+  "Gabon",
+  "Dahomey",
+  "Obervolta",
+  "Mauretanien",
+  "Ruanda",
+  "Rwanda",
+  "Biafra",
+  "Samoa",
+  "Tonga",
+  "Cook-Inseln",
+  "Cook Inseln",
+  "Cook Islands",
+  "Cook Island",
+  "Neuseeland",
+  "Polynesien",
+  "Wallis*",
+  "Neukaledonien",
+  "Bermuda",
+  "Bahamas",
+  "Jamaika",
+  "Barbados",
+  "Cayman*",
+  "Turks*",
+  "Penrhyn",
+  "Aitutaki"
+ ]
+}
