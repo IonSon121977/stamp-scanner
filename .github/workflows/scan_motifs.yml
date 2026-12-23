@@ -1,10 +1,12 @@
-name: Stamp scan - Motifs (daily 09:20 Vienna)
+name: Stamp scan - Motifs (paused)
 on:
-  schedule:
-    # GitHub uses UTC. 07:20 UTC = 09:20 in summer (CEST), 08:20 UTC = 09:20 in winter (CET).
-    # scan.py runs only the first of the two that is at or after 09:00 Vienna time, once a day.
-    - cron: '20 7 * * *'
-    - cron: '20 8 * * *'
+  # PAUSED at the owner's request (22 Dec 2026). To start it again: remove the "# " in front of
+  # "schedule:" and of the lines under it.
+  # schedule:
+  #   # GitHub uses UTC. 07:20 UTC = 09:20 in summer (CEST), 08:20 UTC = 09:20 in winter (CET).
+  #   # scan.py runs only the first of the two that is at or after 09:00 Vienna time, once a day.
+  #   - cron: '20 7 * * *'
+  #   - cron: '20 8 * * *'
   workflow_dispatch: {}          # manual run: always runs (FORCE_RUN=1)
 permissions:
   contents: write

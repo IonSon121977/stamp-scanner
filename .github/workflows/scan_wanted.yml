@@ -1,10 +1,12 @@
-name: Stamp scan - Wanted (daily 09:35 Vienna)
+name: Stamp scan - Wanted (paused)
 on:
-  schedule:
-    # GitHub uses UTC. 07:35 UTC = 09:35 in summer (CEST), 08:35 UTC = 09:35 in winter (CET).
-    # scan.py runs only the first of the two that is at or after 09:00 Vienna time, once a day.
-    - cron: '35 7 * * *'
-    - cron: '35 8 * * *'
+  # PAUSED at the owner's request (22 Dec 2026). To start it again: remove the "# " in front of
+  # "schedule:" and of the lines under it.
+  # schedule:
+  #   # GitHub uses UTC. 07:35 UTC = 09:35 in summer (CEST), 08:35 UTC = 09:35 in winter (CET).
+  #   # scan.py runs only the first of the two that is at or after 09:00 Vienna time, once a day.
+  #   - cron: '35 7 * * *'
+  #   - cron: '35 8 * * *'
   workflow_dispatch: {}          # manual run: always runs (FORCE_RUN=1)
 permissions:
   contents: write
