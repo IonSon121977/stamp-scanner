@@ -12,26 +12,35 @@ def test_every_module_is_at_most_400_lines():
     assert not big, f"split these modules: {big}"
 
 
-def test_four_scan_workflows_one_per_job():
+PAUSED = {"motifs", "wanted", "newer"}          # by the owner, 22 Dec 2026: manual start only
+
+
+def test_five_scan_workflows_one_per_job():
     wfdir = ROOT / ".github" / "workflows"
-    assert sorted(p.name for p in wfdir.glob("scan*.yml")) == ["scan_motifs.yml", "scan_newer.yml", "scan_romania.yml", "scan_wanted.yml"]
-    for name, minute in (("romania", 5), ("motifs", 20), ("wanted", 35), ("newer", 50)):     # 15 minutes apart
+    assert sorted(p.name for p in wfdir.glob("scan*.yml")) == [
+        "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_wanted.yml"]
+    for name, minute, hour in (("romania", 5, 7), ("motifs", 20, 7), ("wanted", 35, 7), ("newer", 50, 7), ("olympic", 5, 8)):   # UTC
         wf = (wfdir / f"scan_{name}.yml").read_text(encoding="utf-8")
         assert f"JOB:                {name}\n" in wf
-        assert f"cron: '{minute} 7 * * *'" in wf and f"cron: '{minute} 8 * * *'" in wf
+        assert f"cron: '{minute} {hour} * * *'" in wf and f"cron: '{minute} {hour + 1} * * *'" in wf
+        active = [line.strip() for line in wf.splitlines() if not line.lstrip().startswith("#")]
+        assert ("schedule:" in active) is (name not in PAUSED) and sum("cron:" in x for x in active) == (0 if name in PAUSED else 2)
+        assert ("(paused)" in active[0]) is (name in PAUSED)
         assert "workflow_dispatch" in wf and "github.event_name == 'workflow_dispatch' && '1'" in wf
         assert "group: stamp-scan-state" in wf and "cancel-in-progress: false" in wf
         for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
             assert f"secrets.{secret}" in wf
         assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
-        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf     # the owner's lists: never committed
+        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf     # the owner's lists: never committed
 
 
 def test_config_jobs_point_to_existing_want_lists():
     cfg = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
     assert cfg["marketplace"] == "EBAY_AT" and cfg["run_hour_vienna"] == 9
     jobs = {j["name"]: j for j in cfg["jobs"]}
-    assert set(jobs) == {"romania", "motifs", "wanted", "newer"}                 # Europe removed
+    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic"}
+    assert jobs["olympic"]["shop_shares"] == {"freestampcatalogue.com": 0.8}         # kosel.com: 25 % like Michel
+    assert (jobs["olympic"]["category_ids"], jobs["olympic"]["nominal_share"], jobs["olympic"]["unpriced_max_eur"]) == ("260", 0.8, 5.0)
     assert jobs["romania"]["searches"] == [
         {"category_ids": "47169", "queries": ["(postfrisch, MNH, mint, ungebraucht, Falz)"]}]
     assert jobs["motifs"]["searches"] == [
@@ -82,11 +91,13 @@ def test_committed_country_lists_are_readable_and_wanted_rows_complete():
     assert problems == []
     got = {k: [(e.michel, e.max_eur) for e in v] for k, v in entries.items()}
     assert got["belgien"] == [("2814", 1.0), ("Block 70", 1.0),          # 0.50 / 0.62 -> 1 EUR floor
-                              ("Block 206", 5.74), ("4825", 1.11), ("Block 246", 8.33), ("5063", 1.81)]   # 85 % of nominal
+                              ("Block 206", 5.74), ("4825", 1.11), ("Block 246", 8.33), ("4979", 1.5),
+                              ("5063", 1.81)]   # 85 % of nominal
     assert got["bosnien"] == [("446-447", 1.2), ("459", 1.0)]            # 0.90 -> 1 EUR floor
     assert [e.description for e in entries["belgien"]] == [
         "Football 1998", "Football 1998", "Olympic Games Rio 2016", "Football World Cup Russia 2018",
-        "Olympic Games Antwerp 1920 (Iconic stamps) 2020", "Olympic Games Tokyo 2021"]
+        "Olympic Games Antwerp 1920 (Iconic stamps) 2020", "Olympic Games Tokyo (Team Belgium 2020) 2020",
+        "Olympic Games Tokyo 2021"]
     assert [e.description for e in entries["bosnien"]] == ["Football 2006", "Football 2006"]
 
 
