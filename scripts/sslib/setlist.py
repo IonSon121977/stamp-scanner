@@ -14,7 +14,9 @@ inside eBay's category Europe). A listing is kept when ALL of these hold:
   - the years in the title, if any, fit the year of issue (the Games can be up to 4 years later)
   - the price is in EUR and at or under the max price
 Max price of a row: max_price, else 80 % of nominal_eur, else 80 % of a freestampcatalogue.com price (config
-"shop_shares"), else the Michel rule (wantlist.max_price; kosel.com prices too); never under 1 EUR. A row with none of these prices is sent with the Michel price it needs.
+"shop_shares"; football: 60 % of every shop but kosel.com, key "other"), else the Michel rule (wantlist.max_price;
+kosel.com prices too); never under 1 EUR. A row with none of these prices is sent with the Michel price it needs.
+Config "email_max_eur" (football): a listing that costs more is never e-mailed, whatever its set is worth.
 """
 
 import csv
@@ -92,6 +94,12 @@ def _front_numbers(first, a, last=None, b=None):
     return tuple((n * 100000 + int(a),) * 2 for n in range(lo, hi + 1))
 
 
+def _shop_share(shares, shop: str):
+    """The share of a shop's price; None = the Michel rule (no shop, or a shop with null in the config)."""
+    shares = shares or {}
+    return shares.get(shop, shares.get("other")) if shop else None
+
+
 def _numbers(ranges) -> set:
     return {n for a, b in ranges for n in range(a, b + 1)}
 
@@ -127,7 +135,7 @@ def load_sets(nominal_share: float, path, collection=None, shop_shares=None) -> 
             given, nominal, michel = (_num(r[k]) for k in ("max_price", "nominal_eur", "michel_price"))
             source, value = ("max", michel or nominal) if given is not None else \
                 ("nominal", nominal) if nominal is not None else ("price", michel) if michel is not None else ("", None)
-            share = nominal_share if source == "nominal" else (shop_shares or {}).get(r["price_from"].lower())
+            share = nominal_share if source == "nominal" else _shop_share(shop_shares, r["price_from"].lower())
             top = max_price(michel, value * share if share and source in ("nominal", "price") else given)[0]
             rows.append([r["country"], r["michel"], "only" if imperf and not variant else imperf, top])
             if _numbers(ranges) <= have.get((r["country"], block, imperf), set()):
@@ -201,6 +209,8 @@ def sets_job(job: dict, seen: list) -> tuple:
     """-> (job with its searches, sets, state keys). When the list was changed since the last run, all
     listings online are searched again (those already e-mailed stay out); else only new ones."""
     sets, left, key = load_sets(job["nominal_share"], ROOT / job["list"], shop_shares=job["shop_shares"])
+    if job.get("email_max_eur"):                                 # another limit: look at everything again
+        key += f":{job['email_max_eur']:g}"
     log.info(f"  [{job['name']}] {len(sets)} sets to look for; left out: "
              + (", ".join(f"{n} {why}" for why, n in left.most_common()) or "none"))
     search = {"category_ids": job["category_ids"], "first": key not in seen,
@@ -244,6 +254,8 @@ def sets_matches(job: dict, cfg: dict, found: dict, sets: list, this_year=None) 
             free = [h for h in hits if h[0].max_eur is None] if price <= job["unpriced_max_eur"] + 1e-9 else []
             hits = priced or free
             reason = None if hits else "too expensive"
+            if hits and price > job.get("email_max_eur", price) + 1e-9:
+                reason = "over the e-mail limit"
         why[reason or "match"] += 1
         if reason:
             continue
