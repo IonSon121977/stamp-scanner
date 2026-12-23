@@ -2,7 +2,9 @@
 
 Searches **ebay.at** once a day and e-mails direct links to new listings. No match, no e-mail.
 Every run is shown on the dashboard (GitHub Pages). **One GitHub workflow per job**, each with its
-own e-mail, log and "Run workflow" button: Romania 09:05, Motifs 09:20, Wanted 09:35, Newer 09:50 (Vienna).
+own e-mail, log and "Run workflow" button: Romania 09:05, Olympic 10:05 (Vienna).
+**Paused since 22 Dec 2026:** Motifs, Wanted, Newer. To start one again, remove the `# ` in front of `schedule:` and the
+lines under it in `.github/workflows/scan_<job>.yml`; the button still works meanwhile.
 
 | job | ebay.at category | what | limit |
 |---|---|---|---|
@@ -10,6 +12,7 @@ own e-mail, log and "Run workflow" button: Romania 09:05, Motifs 09:20, Wanted 0
 | `motifs` | 139790 Fußball motifs, 162069 Olympic Games motifs | mint sets ≤ 5 €, no mass-issue countries | 50 cheapest per theme |
 | `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
 | `newer` | category of each country with `after_year` | football and Olympic mint sets issued after that year, minus the ones you own | ≤ 5 € |
+| `olympic` | 260 (all stamps) | Olympic sets of Europe you do not have (`data/olympic/europe.csv`) | max price per set; without a price ≤ 5 € |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -104,10 +107,26 @@ sets in your owned list. The first year in the title counts.
   searched in all listings online (newest 2,000 per year), then only in new ones.
 - The log line `result:` counts why listings were left out (too expensive, not a set, ...).
 
+## Olympic sets you do not have (job `olympic`, `data/olympic/europe.csv`)
+
+Looks for the sets of the list that are not in your collection, in all stamps of ebay.at. Add a set to
+`data/collection/my_collection.csv` when you have it: it is not searched any more. Perforated and imperforate are
+two different sets.
+- `wanted`: `no` = do not look for it. `michel_price`: type the real Michel price (and empty `price_from`) when you know
+  it, **otherwise 80 % is used instead of 25 %**. `max_price`: your own limit, wins over everything. Leave the other columns as they are.
+- Max price: `max_price`; else 80 % of `nominal_eur`; else 80 % of a price from freestampcatalogue.com; else 25 % of
+  `michel_price`, also from kosel.com (under 2 €: the full price); at least 1 €.
+- No price in the row: listings up to 5 € are sent with "good if Michel is X € or more", in their own section.
+- `price_from` = kosel.com or freestampcatalogue.com: a **shop price**, not the Michel value.
+- Title without letter = perforated; "B", "ungezähnt", "geschnitten" or "imperf" = imperforate.
+- The country must be in the title or in eBay's category name; names: `config/olympic_countries.json`.
+- After a change of the list, the next run looks at everything online again.
+- Issues after 2023 are not in the list yet. List: facts from V. E. Afanasyev's free Olympic catalogue; it has mistakes.
+
 ## Your collection (`data/collection/my_collection.csv`)
 
-What you have, worldwide, made from photos of your albums. **No job uses it yet**; it is prepared for a job
-that looks for missing Olympic sets. It is not the owned list of `newer`: a set added here is still e-mailed
+What you have, worldwide, made from photos of your albums. The job `olympic` leaves
+out every set in it. It is not the owned list of `newer`: a set added here is still e-mailed
 by `newer` unless it is also in `data/owned/`.
 
 Columns: `country;michel;variant;year;title;theme;stamps;perforation;complete;check;note`. The letter goes in
@@ -135,7 +154,7 @@ Rows without a Michel number are skipped (the importer prints them).
    `EBAY_CLIENT_SECRET`, `EMAIL_FROM`, `EMAIL_PASSWORD`, `EMAIL_TO` (same e-mail values as
    Portfolio-Manager).
 3. Repo → Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
-4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" / "- Newer" → Run workflow (manual run, always
+4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" / "- Newer" / "- Olympic" → Run workflow (manual run, always
    runs) to check that it works.
    The log shows HTTP status codes and counts only.
 
