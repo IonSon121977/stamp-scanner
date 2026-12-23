@@ -13,7 +13,7 @@ lines under it in `.github/workflows/scan_<job>.yml`; the button still works mea
 | `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
 | `newer` | category of each country with `after_year` | football and Olympic mint sets issued after that year, minus the ones you own | ≤ 5 € |
 | `olympic` | 260 (all stamps) | Olympic sets of Europe you do not have (`data/olympic/europe.csv`) | max price per set; without a price ≤ 5 € |
-| `football` | 260 (all stamps) | football sets worldwide you do not have (`data/football/world.csv`) | same rules as `olympic` |
+| `football` | 260 (all stamps) | football sets worldwide you do not have (`data/football/world.csv`) | max price per set, never over 6 € |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -127,7 +127,10 @@ two different sets.
 
 ## Football sets you do not have (job `football`, `data/football/world.csv`)
 
-Same columns, price rules and matching as the Olympic list; worldwide; prices are real Michel prices from your catalogue.
+Same columns and matching as the Olympic list; worldwide. Prices are real Michel prices from your catalogue; the rows of Germany,
+Italy, France, Belgium, Portugal, Great Britain and the Czech Republic (2011 and later) have face values or shop prices.
+- Max price as in the Olympic list, but **60 %** of the price of every shop except kosel.com (25 %).
+- **Only listings up to 6 € are e-mailed**, whatever the set is worth (`email_max_eur` in `config/scanner.json`).
 - Football only: the **title of the series** in the catalogue decides, not the picture on the stamp. No Olympic sets.
 - Football titles often name the host of the World Cup ("Albanien WM Mexiko 1970"): a country right after WM / EM /
   World Cup, or with only the year of the Cup ("Argentina 78"), is read as the host, not as the country of the stamp.

@@ -68,7 +68,7 @@ declined allowing that host.
 | `wanted` | `catalogue_wanted` | per country with wanted rows: the country's own category (`config/countries.json` `category_id`) + the mint words; optional extra word (`search`) | exact wanted sets of that country, ≤ max price; a new row (or changed max price) is searched once by its number in all listings online |
 | `newer` | `newer` | category of each country with `after_year` in `config/countries.json` + one search per later year (`2016 (postfrisch, …)`) | **football and Olympic** mint sets (theme word in the title; owner's choice, not all sports) issued after that year, ≤ 5 €, except the owner's owned sets (`data/owned/<country>.csv`); `scripts/sslib/newer.py` |
 | `olympic` | `sets` | category **260** (all stamps), `Olympia (postfrisch, …)` and 6 more Olympic words | exact sets of `data/olympic/europe.csv` the owner does not have, ≤ max price; sets without a price ≤ 5 € with the Michel price they need (§5b) |
-| `football` | `sets` | category **260**, `Fußball (postfrisch, …)` and 10 more football words | exact sets of `data/football/world.csv` the owner does not have; same limits as `olympic` (§5c) |
+| `football` | `sets` | category **260**, `Fußball (postfrisch, …)` and 10 more football words | exact sets of `data/football/world.csv` the owner does not have; ≤ max price and never over 6 € (§5c) |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
   scanner drops the saved state of jobs that are no longer in the config.
@@ -119,11 +119,11 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
 
 - `data/wantlist/romania.csv` — made from the owner's Excel with
   `python scripts/import_wantlist.py LIST.xls --country Romania` (replaces the file completely;
-  the sample Excel is `tests/fixtures/romania_sample.xls`; a test checks the CSV equals the import).
+  the sample Excel is `tests/fixtures/romania_sample.xls`; the tests use that Excel, not the CSV).
 - `data/catalogue/<country>.csv` — columns `michel;year;title;price;michel_price;max_price;wanted`
   (**always fill in `year` when adding rows**, the owner asked for it; look it up if not on the page)
   (`price` is unused). The owner edits them on GitHub. Current: `belgien.csv` (2814, Block 70),
-  `bosnien.csv` (446-447, 459, main Bosnia section). `tests/test_project.py` checks these rows.
+  `bosnien.csv` (446-447, 459, main Bosnia section). `tests/test_project.py` checks that they can be read.
 - `data/owned/<country>.csv` — `michel;year;title`, sets the owner has, issued after the country's
   `after_year` (Belgium 2015; the owner gives the year per country). Job `newer` hides them.
 - Years of the first rows were found by web search on 21 Dec 2026: Bosnia 446-447 and 459 = 2006
@@ -142,8 +142,7 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
   michel_price = the `**` value (set price for sets), title = Football / Olympic Games, max_price
   empty (rule above), wanted = yes, blocks as `Block N`, **no Kleinbogen rows**, Europe only.
   **Always show a preview table first** (country, numbers, prices, computed max) and ask when the
-  page header (country / Michel section) is not visible. Then update the expected rows in
-  `tests/test_project.py`.
+  page header (country / Michel section) is not visible. No test needs to be changed for new rows.
 - Belgium 4979 (Tokyo 2020, Team Belgium) and four collection numbers (Albania Block 152, Belarus 64-68, Moldova
   803-804, Portugal 2455-2458) come from V. E. Afanasyev's free Olympic catalogue (22 Dec 2026), not from Michel.
 - Do not extract whole catalogues (copyright; public repo). The owner once uploaded an "unlocked"
@@ -218,10 +217,17 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
 
 ## 5c. Job `football`: football sets worldwide the owner does not have (built 23 Dec 2026)
 
-- **List** `data/football/world.csv`, same columns as §5b, 335 rows, 35 countries, typed from 40 photos of the owner's Michel
+- **List** `data/football/world.csv`, same columns as §5b, 300 rows, 33 countries, most of them typed from 40 photos of the owner's Michel
   football catalogue (Aden to Aruba, and part of Jamaica to Liechtenstein). `michel_price` = the `**` set price. 25 % rule, no price: up to 5 EUR (owner: "same logic").
 - **Football only** (owner, 23 Dec 2026): the title of the series decides, not the picture. No Olympic Games, Spartakiade,
   sport games, definitives. "European Championships" (Albania 1963) counts as football.
+- **Removed by the owner** (23 Dec 2026): 50 rows in the owner's own edit, then Aden and all of Africa. Do not add them back.
+- **Added 23 Dec 2026:** 46 sets of 2011 and later of Germany, Italy, France, Belgium, Portugal, Great Britain and the Czech Republic.
+  Numbers from dealers (kosel.com, briefmarkenwelt-geier.de) or sellers, not from Michel (column `check`). Not complete, no number
+  found: GB Football Heroes 2013 and clubs 2026, Germany World Cup 2026, Italy Milan 2011 and 2022, Belgium World Cup 2014, Czech
+  Masopust 2021. Sporthilfe sets that are only partly football are left out. Paraguay: the owner does not want it for now.
+- **Price rules** (owner, 23 Dec 2026): 80 % of a face value in EUR; 25 % of a Michel or kosel.com price; **60 %** of any other
+  shop's price (`shop_shares`, key `other`). **Listings over 6 EUR are never e-mailed** (`email_max_eur`). Job `olympic`: unchanged.
 - **Pages not photographed yet:** 10-11 (Egypt), 16-17 (Ajman), 32-33 (Algeria, Andorra), 36-42 (after Angola). Cut off, not in
   the list: Ajman 586 ff. (1970), Manama footballers 1972 and coin overprints 1970, Aden Kathiri overprint 1966, Egypt 2478-2482.
 - **Second part (pages 270-345):** photographed 270-271, the Japan pages up to 279, 280-281, 288-291, 307 (right), 308-311, 334-337, 340-345 and one page each of
@@ -229,7 +235,7 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
   not in the list: Kenya 1978 ff., the country above Kazakhstan (Block 45), Libya, Liechtenstein 1998 and later.
 - Comoros 478-484 exist with silver (`a`) and red (`b`) overprint: only the silver price is used, titles rarely say which.
 - Two hosts of one Cup (2002, 2000, 2008, 2012) are both read as hosts (`_CO_HOSTS`).
-- **Collection:** the owner's football stamps (20 album photos, 23 Dec 2026) are in `my_collection.csv`; 5 sets of this list are left out because of them. More photos go there too, not here.
+- **Collection:** the owner's football stamps (20 album photos, 23 Dec 2026) are in `my_collection.csv`; 1 set of this list (Yemen North 504A-511A) is left out because of them. More photos go there too, not here.
 - Same code as `olympic` (`setlist.py`, job type `sets`), but the country is read by `country_of_worldwide`
   (`countries.py`): host countries of a World Cup are not the issuer. Names: `config/football_countries.json` + the Olympic file.
   The mass-issue countries of `theme_rules` are left out unless the list has them (Ajman, Manama).
@@ -288,7 +294,9 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 280 tests. `tests/conftest.py` fails any test that uses the network
+- `python -m pytest tests -q` — 366 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+  number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
+  checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
 - Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together on 23 Dec 2026; all caught): a script with a list of
