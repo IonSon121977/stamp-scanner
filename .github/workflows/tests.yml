@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    paths: ['scripts/**', 'tests/**', 'config/**', 'data/wantlist/**', 'data/olympic/**', 'data/collection/**', 'requirements.txt', '.github/workflows/**']
+    paths: ['scripts/**', 'tests/**', 'config/**', 'data/wantlist/**', 'data/olympic/**', 'data/football/**', 'data/collection/**', 'requirements.txt', '.github/workflows/**']
   pull_request: {}
   workflow_dispatch: {}
 permissions:
