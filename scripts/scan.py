@@ -1,6 +1,6 @@
 """scan.py -- the daily run (GitHub Actions; manual runs with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted / newer runs only that job (no JOB = all jobs).
+One workflow per job: JOB=romania / motifs / wanted / newer / olympic runs only that job (no JOB = all jobs).
 For the job(s) in config/scanner.json: search ebay.at, match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
 """
@@ -45,7 +45,8 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
         subject = f"[STAMPS] {job['label']}: {len(result['matches'])} new match(es)"
         note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first."
                 if job["type"] in ("theme", "newer")
-                else "Prices at or under your max price.")
+                else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
+                if job["type"] == "olympic" else "Prices at or under your max price.")
         html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note)
         if sender(subject, html, cfg):
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
@@ -90,10 +91,10 @@ def main(now=None, env=None, session=None, sender=None) -> int:
 
     failed, problems = False, []
     for job in jobs:
-        def search(q, category, cutoff, _job=job["name"]):
+        def search(q, category, cutoff, _job=job["name"], _pages=job.get("max_pages", cfg["max_pages"])):
             if token_error:
                 raise EbayError(token_error)
-            return search_new(token, q, category, cfg, cutoff, session, _job)
+            return search_new(token, q, category, dict(cfg, max_pages=_pages), cutoff, session, _job)
         res = run_job(job, cfg, search, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender)
         failed |= res["status"] != "ok"
         problems += res["health"]
