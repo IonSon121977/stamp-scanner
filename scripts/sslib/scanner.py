@@ -6,7 +6,7 @@ Five kinds of job (config "type"):
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
                        in each country's own ebay.at category
   newer             -- sets issued after the last year of the want list, minus the owned ones (newer.py)
-  olympic           -- Olympic sets of data/olympic/europe.csv the owner does not have (olympic.py)
+  sets              -- sets of a list the owner does not have: jobs olympic and football (setlist.py)
 """
 
 from .core import ROOT, log
@@ -153,9 +153,9 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
         from .newer import newer_job, newer_matches
         countries = load_countries()
         job, owned, problems, seen = newer_job(job, countries, job.get("seen", []))
-    elif job["type"] == "olympic":
-        from .olympic import olympic_job, olympic_matches
-        job, wanted, seen = olympic_job(job, job.get("seen", []))
+    elif job["type"] == "sets":
+        from .setlist import sets_job, sets_matches
+        job, wanted, seen = sets_job(job, job.get("seen", []))
     found, errors, totals = collect(job, search, sent, cutoff)
     errors += problems
     if job["type"] == "theme":
@@ -165,8 +165,8 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
         entries, matches = sum(len(v) for v in wanted.values()), wanted_matches(wanted, cfg, found)
     elif job["type"] == "newer":
         entries, matches = None, newer_matches(job, cfg, found, owned, countries)
-    elif job["type"] == "olympic":
-        entries, matches = len(wanted), olympic_matches(job, cfg, found, wanted)
+    elif job["type"] == "sets":
+        entries, matches = len(wanted), sets_matches(job, cfg, found, wanted)
     else:
         entries, matches = wantlist_matches(job, cfg, found)
     log.info(f"  [{job['name']}] {len(found)} new listings checked, {len(matches)} match(es), "

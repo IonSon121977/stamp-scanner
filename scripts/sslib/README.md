@@ -12,7 +12,8 @@
 | `theme` | theme jobs: mint sets, lots, excluded countries, theme, cheapest N |
 | `catalogue` | the owner's country want lists (read only), countries, wanted rows, dashboard counts |
 | `newer` | sets issued after a country's `after_year`, minus the owner's owned list (read only) |
-| `olympic` | Olympic sets of `data/olympic/europe.csv` the owner does not have: country from the title / category, version, price (read only) |
+| `setlist` | jobs `olympic` and `football`: sets of a list the owner does not have: version, price (read only) |
+| `countries` | the country of a listing from its title / eBay category names; host country of a World Cup (football) |
 | `state` | e-mailed item IDs, run log (dashboard), "new since" time, once-a-day check |
 | `notify`, `html_email` | SMTP sending (same setup as Portfolio-Manager), match e-mail HTML |
 | `health` | eBay errors / 0 results: dashboard + e-mail once after 2 runs in a row |
