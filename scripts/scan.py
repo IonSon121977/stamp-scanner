@@ -1,6 +1,6 @@
 """scan.py -- the daily run (GitHub Actions; manual runs with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted / newer / olympic runs only that job (no JOB = all jobs).
+One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football runs only that job (no JOB = all jobs).
 For the job(s) in config/scanner.json: search ebay.at, match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
 """
@@ -46,7 +46,7 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
         note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first."
                 if job["type"] in ("theme", "newer")
                 else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
-                if job["type"] == "olympic" else "Prices at or under your max price.")
+                if job["type"] == "sets" else "Prices at or under your max price.")
         html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note)
         if sender(subject, html, cfg):
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
