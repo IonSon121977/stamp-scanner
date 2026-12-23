@@ -1,0 +1,43 @@
+name: Stamp scan - WWF on Delcampe (daily 11:20 Vienna)
+on:
+  schedule:
+    # GitHub uses UTC. 10:20 UTC = 11:20 in winter (CET), 12:20 in summer (CEST). One start a day is enough:
+    # it is after 09:00 Vienna all year, and after the eBay jobs, because reading the pages takes about 5 minutes.
+    - cron: '20 10 * * *'
+  workflow_dispatch: {}          # manual run: always runs (FORCE_RUN=1)
+permissions:
+  contents: write
+concurrency:
+  group: stamp-scan-state        # the scan workflows share the state files: one at a time
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # the newest state files, also when this run had to wait for another job
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Read delcampe.net (WWF)
+        env:
+          JOB:                wwf_delcampe
+          EMAIL_FROM:         ${{ secrets.EMAIL_FROM }}
+          EMAIL_PASSWORD:     ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_TO:           ${{ secrets.EMAIL_TO }}
+          FORCE_RUN:          ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: python scripts/scan.py
+      - name: Commit run log and sent list
+        if: always()
+        run: |
+          git config user.name  "Stamp Scanner Bot"
+          git config user.email "stamp-scanner-bot@users.noreply.github.com"
+          git add data/sent_items.json docs/data/
+          git diff --staged --quiet && exit 0
+          git commit -m "[SCAN wwf_delcampe] $(date -u '+%Y-%m-%d %H:%M UTC')"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
