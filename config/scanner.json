@@ -321,9 +321,11 @@
       "max_pages": 50,
       "nominal_share": 0.8,
       "shop_shares": {
-        "freestampcatalogue.com": 0.8
+        "kosel.com": null,
+        "other": 0.6
       },
-      "unpriced_max_eur": 5.0
+      "unpriced_max_eur": 5.0,
+      "email_max_eur": 6.0
     }
   ]
 }
