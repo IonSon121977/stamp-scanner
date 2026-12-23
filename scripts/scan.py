@@ -46,6 +46,7 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
         note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first."
                 if job["type"] in ("theme", "newer")
                 else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
+                + (f" Only listings up to {job['email_max_eur']:.2f} €." if job.get("email_max_eur") else "")
                 if job["type"] == "sets" else "Prices at or under your max price.")
         html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note)
         if sender(subject, html, cfg):
