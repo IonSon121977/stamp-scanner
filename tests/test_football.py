@@ -9,9 +9,9 @@ from datetime import datetime, timezone
 import pytest
 
 import scan
-from conftest import ROOT
+from conftest import ROOT, check_price_rules, price_readable
 from sslib.countries import country_of_worldwide
-from sslib.setlist import load_sets, parse_number, sets_matches
+from sslib.setlist import load_sets, parse_number, sets_job, sets_matches
 from sslib.theme import compile_rules
 
 CFG = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
@@ -72,6 +72,10 @@ def found_in(tmp_path, title, price=1.0, categories=(), own="", job=JOB):
     ("YAR Jemen 1970 Fußball", [], {"Yemen (North)"}), ("Königreich Jemen Fußball", [], set()),
     ("Jungferninseln Fußball WM Italien 1990", [], {"British Virgin Islands"}), ("Jugoslawien 2004 FIFA", [], {"Yugoslavia", "Serbia and Montenegro"}), ("Serbien und Montenegro Fußball", [], {"Serbia and Montenegro"}),
     ("Ungarn 70-74 Fußball Italien", [], {"Hungary"}),
+    ("Belgien 2018 Fußball WM Russland", [], {"Belgium"}), ("Bund 2014 Fußball Weltmeister", [], {"Germany (Bund)"}),
+    ("Frankreich 2016 Fußball EM", [], {"France"}), ("Italien 2021 Fußball Inter Mailand", [], {"Italy"}),
+    ("Großbritannien 2022 Fußball FA Cup", [], {"Great Britain"}), ("Portugal Block 398 Fußball Europameister", [], {"Portugal"}),
+    ("Tschechien 2013 Fußballer Bican", [], {"Czech Republic"}),
 ])
 def test_country(title, categories, expected):
     assert country_of_worldwide(title, categories, EXCLUDED) == expected
@@ -80,9 +84,9 @@ def test_country(title, categories, expected):
 def test_every_country_of_the_list_is_found_by_its_last_name():
     names = json.loads((ROOT / "config" / "football_countries.json").read_text(encoding="utf-8"))["names"]
     more = json.loads((ROOT / "config" / "olympic_countries.json").read_text(encoding="utf-8"))["names"]
-    with (ROOT / JOB["list"]).open(encoding="utf-8", newline="") as f:
+    with (ROOT / JOB["list"]).open(encoding="utf-8-sig", newline="") as f:
         used = {r["country"] for r in csv.DictReader(f, delimiter=";")}
-    assert len(used) == 35
+    assert used                                                      # the owner edits the list: no fixed number of countries
     for c in used:
         word = {**more, **names}[c][-1].rstrip("*")
         assert c in country_of_worldwide(f"{word} 1970 Fußball", [], EXCLUDED), c
@@ -136,6 +140,32 @@ def test_only_the_football_job_knows_host_countries(tmp_path):
     assert found_in(tmp_path, title) == ["1418A-1424A"] and found_in(tmp_path, title, job=OLYMPIC) == []
 
 
+def test_shop_prices_and_the_email_limit(tmp_path):
+    """Owner, 23 Dec 2026: 60 % of a shop price (kosel.com: 25 %), and no listing over 6 EUR in the e-mail."""
+    rows = [("1", "", "4.00", "briefmarkenwelt-geier.de", ""), ("2", "", "4.00", "freestampcatalogue.com", ""),
+            ("3", "", "8.00", "kosel.com", ""), ("4", "", "8.00", "", ""), ("5", "5.00", "9.00", "any.shop", ""),
+            ("6", "", "24.45", "any.shop", ""), ("7", "", "", "", "20")]
+    (tmp_path / "list.csv").write_text(HEAD + "".join(
+        f"yes;Albania;2020;{n};;x;single;1;{face};{price};{shop};{top};\n" for n, face, price, shop, top in rows), encoding="utf-8")
+    (tmp_path / "own.csv").write_text(OWN_HEAD, encoding="utf-8")
+    sets = load_sets(0.8, tmp_path / "list.csv", tmp_path / "own.csv", JOB["shop_shares"])[0]
+    assert [s.max_eur for s in sets] == [2.4, 2.4, 2.0, 2.0, 4.0, 14.67, 20.0]
+
+    def sent(number, price, job=JOB):
+        it = {"itemId": "1", "title": f"Albanien 2020 Fußball Mi. {number} **", "price": {"value": str(price), "currency": "EUR"}}
+        return len(sets_matches(job, CFG, {"1": (it, {None})}, sets, 2026))
+    assert [sent(6, 6.0), sent(6, 6.01), sent(7, 6.0), sent(7, 6.01), sent(1, 2.41)] == [1, 0, 1, 0, 0]
+    assert sent(6, 14.0, {k: v for k, v in JOB.items() if k != "email_max_eur"}) == 1          # no limit in the config
+
+
+def test_another_email_limit_searches_everything_again(tmp_path):
+    (tmp_path / "list.csv").write_text(HEAD + ROWS, encoding="utf-8")
+    job = dict(JOB, list=str(tmp_path / "list.csv"))
+    key = sets_job(job, [])[2]
+    assert sets_job(job, key)[0]["searches"][0]["first"] is False
+    assert sets_job(dict(job, email_max_eur=8.0), key)[0]["searches"][0]["first"] is True
+
+
 # -- the job -------------------------------------------------------------------------------------
 def test_whole_run_searches_football_words_only():
     class Ebay:
@@ -158,6 +188,7 @@ def test_whole_run_searches_football_words_only():
     assert [c["q"].split(" (")[0] for c in ebay.calls] == JOB["search_words"]
     [(subject, html)] = mails
     assert subject == "[STAMPS] Football sets you do not have: 1 new match(es)"
+    assert "Only listings up to 6.00 €." in html
     assert "1648-1655 · World Cup Germany 1974 · Michel 4.50 € · max 1.12 €" in html and "Tokio" not in html
 
 
@@ -174,7 +205,7 @@ def test_only_imperforate_rows_make_the_next_run_search_everything_again(tmp_pat
 
 # -- the real list -------------------------------------------------------------------------------
 def test_real_list_is_usable_and_football_only():
-    with (ROOT / JOB["list"]).open(encoding="utf-8", newline="") as f:
+    with (ROOT / JOB["list"]).open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
         rows = list(reader)
     assert ";".join(reader.fieldnames) + "\n" == HEAD
@@ -186,15 +217,14 @@ def test_real_list_is_usable_and_football_only():
         assert not re.search("olymp|spartakiad", r["title"], re.I), f"{name}: football only"
         assert (r["country"], r["michel"]) not in seen, f"{name}: twice"
         seen.add((r["country"], r["michel"]))
-        assert all(re.fullmatch(r"\d+(\.\d+)?|", r[c]) for c in ("nominal_eur", "michel_price", "max_price")), name
+        assert all(price_readable(r[c]) for c in ("nominal_eur", "michel_price", "max_price")), f"{name}: price"
         block, ranges, _ = parse_number(r["michel"])
         assert r["type"] == ("block" if block else "single" if r["stamps"] == "1" else "set"), name
         assert int(r["stamps"]) == sum(b - a + 1 for a, b in ranges), f"{name}: stamps"
-    with (ROOT / OLYMPIC["list"]).open(encoding="utf-8", newline="") as f:
+    with (ROOT / OLYMPIC["list"]).open(encoding="utf-8-sig", newline="") as f:
         olympic = {(r["country"], r["michel"]) for r in csv.DictReader(f, delimiter=";")}
     assert not seen & olympic                                        # no set is e-mailed by both jobs
-    sets, left, _ = load_sets(JOB["nominal_share"], ROOT / JOB["list"], shop_shares=JOB["shop_shares"])
+    sets, left, _ = load_sets(JOB["nominal_share"], ROOT / JOB["list"], ROOT / "data" / "collection" / "my_collection.csv",
+                              shop_shares=JOB["shop_shares"])
     assert left["number cannot be searched"] == 0 and sets
-    top = {(s.country, s.michel): s.max_eur for s in sets}
-    assert top[("Aegean Islands", "137-145")] == 325.0 and top[("Andorra (Spanish)", "372")] == 1.0
-    assert all(s.max_eur is None or s.max_eur >= 1.0 for s in sets)
+    check_price_rules(sets, other_shops=0.6)

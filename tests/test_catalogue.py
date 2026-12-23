@@ -29,6 +29,12 @@ def test_wanted_rows_become_entries_with_1_euro_floor(tmp_path):
                         "ungarn.csv 2270-2272: no max_price and no michel_price"]
 
 
+def test_year_is_shown_behind_the_title(tmp_path):
+    (tmp_path / "belgien.csv").write_text("michel;year;title;price;michel_price;max_price;wanted\n"
+                                          "2814;1998;Football;;2.00;;yes\n", encoding="utf-8")
+    assert [e.description for e in wanted_entries(tmp_path, COUNTRIES)[0]["belgien"]] == ["Football 1998"]
+
+
 def test_reads_comma_prices_euro_signs_and_skips_empty_rows(tmp_path):
     (tmp_path / "ungarn.csv").write_text(HEAD + "100-104;Sport;1,50;;4,5 €;Ja\n;;;;;\n", encoding="utf-8")
     rows = load_list(tmp_path / "ungarn.csv")

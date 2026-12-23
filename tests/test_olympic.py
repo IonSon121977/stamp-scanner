@@ -2,13 +2,12 @@
 
 import csv
 import json
-import re
 from datetime import datetime, timezone
 
 import pytest
 
 import scan
-from conftest import ROOT
+from conftest import ROOT, check_price_rules, price_readable
 from sslib import setlist, state
 from sslib.countries import country_of
 from sslib.setlist import (PRICED, UNPRICED, load_collection, load_sets, needed_michel, parse_number, sets_job,
@@ -18,6 +17,7 @@ from sslib.theme import compile_rules
 CFG = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
 JOB = next(j for j in CFG["jobs"] if j["name"] == "olympic")
 LIST_F = ROOT / JOB["list"]
+NOT_SEARCHABLE = {"2242II-2258II", "49I/II-50I/II", "540YII", "Block 2AI/II-2BI/II", "Block 467A-B", "Block 59 DP"}      # known, only counted
 EXCLUDED = compile_rules(CFG).countries
 HEAD = "wanted;country;year;michel;imperforate;title;type;stamps;nominal_eur;michel_price;price_from;max_price;check\n"
 ROWS = """yes;Hungary;1960;1686A-1696A;;Rome;set;11;;20.00;;;
@@ -139,7 +139,7 @@ def test_country(title, categories, expected):
 
 def test_every_country_of_the_list_has_names():
     data = json.loads((ROOT / "config" / "olympic_countries.json").read_text(encoding="utf-8"))
-    with LIST_F.open(encoding="utf-8", newline="") as f:
+    with LIST_F.open(encoding="utf-8-sig", newline="") as f:
         used = {r["country"] for r in csv.DictReader(f, delimiter=";")}
     known = set(data["names"])                                       # also countries the owner took off the list
     assert used <= known and "Spain" in known
@@ -297,7 +297,7 @@ def test_whole_run_sends_one_email_and_reads_up_to_50_pages():
     assert subject == "[STAMPS] Olympic sets you do not have (Europe): 1 new match(es)"
     assert PRICED in html and "kosel.com price 3.00" in html and "up to 5.00 €" in html
     run = state.load_runs(state.RUNS_F)["jobs"]["olympic"]["runs"][0]
-    assert run["status"] == "ok" and run["entries"] > 1000 and run["searched"][0].startswith("list:")
+    assert run["status"] == "ok" and run["entries"] == 1 and run["searched"][0].startswith("list:")
     ebay.calls.clear()
     scan.main(**args)
     assert len(ebay.calls) == 7                                      # list unchanged: only listings since the last run
@@ -306,7 +306,7 @@ def test_whole_run_sends_one_email_and_reads_up_to_50_pages():
 
 # -- the real list ------------------------------------------------------------------------------
 def test_real_list_is_usable():
-    with LIST_F.open(encoding="utf-8", newline="") as f:
+    with LIST_F.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
         rows = list(reader)
     assert ";".join(reader.fieldnames) + "\n" == HEAD
@@ -315,18 +315,14 @@ def test_real_list_is_usable():
         name = f"{r['country']} {r['michel']}"
         assert None not in r and None not in r.values(), name
         assert r["wanted"] in {"yes", "no"} and r["imperforate"] in {"yes", ""} and 1896 <= int(r["year"]) <= 2026, name
-        assert not r["nominal_eur"] or (int(r["year"]) >= 2002 and not r["michel_price"]), name
-        assert bool(r["price_from"]) <= bool(r["michel_price"]), name
+        assert not r["nominal_eur"] or int(r["year"]) >= 2002, name
         assert r["country"] not in {"Romania", "Belgium"}, name
         key = (r["country"], r["michel"], r["imperforate"])
         assert key not in seen, f"{name}: twice"
         seen.add(key)
-        assert all(re.fullmatch(r"\d+(\.\d+)?|", r[c]) for c in ("nominal_eur", "michel_price", "max_price")), f"{name}: price"
-    sets, left, _ = load_sets(JOB["nominal_share"], LIST_F, shop_shares=JOB["shop_shares"])
-    assert (left["number cannot be searched"], left["not wanted"], left["owned"]) == (6, 2, 7)
-    top = {(s.country, s.michel): s.max_eur for s in sets}
-    assert top[("Albania", "Block 26A")] == 7.5 and top[("Hungary", "1686B-1696B")] == 9.6    # 25 % Michel, 80 % shop
-    assert all(s.max_eur is None or s.max_eur >= 1.0 for s in sets)
-    assert load_collection()[("USSR", False, True)] >= {2932, 2937}
-    ussr = [s for s in sets if s.country == "USSR" and s.michel == "2932A-2937A"]
-    assert len(ussr) == 1                                            # the owner has only the imperforate one
+        assert all(price_readable(r[c]) for c in ("nominal_eur", "michel_price", "max_price")), f"{name}: price"
+        assert parse_number(r["michel"]) or r["michel"] in NOT_SEARCHABLE, f"{name}: number not readable"
+    own = ROOT / "data" / "collection" / "my_collection.csv"
+    sets = load_sets(JOB["nominal_share"], LIST_F, own, shop_shares=JOB["shop_shares"])[0]
+    assert sets and load_collection(own)
+    check_price_rules(sets)

@@ -78,7 +78,11 @@ def test_csv_round_trip(tmp_path):
     assert load_csv(tmp_path / "r.csv") == entries
 
 
-def test_committed_romania_csv_matches_the_sample_import():
-    """data/wantlist/romania.csv must be exactly what the importer makes from the owner's list."""
-    entries, _ = import_excel(SAMPLE, "Romania")
-    assert load_csv(ROOT / "data" / "wantlist" / "romania.csv") == entries
+def test_committed_romania_csv_can_be_read():
+    """The owner may change prices and rows: only what the scanner needs is checked."""
+    entries = load_csv(ROOT / "data" / "wantlist" / "romania.csv")
+    assert entries
+    for e in entries:
+        assert e.country == "Romania" and e.max_eur > 0, e.michel
+        p = parse_michel(e.michel)
+        assert p and (p["start"], p["end"], p["variant"]) == (e.start, e.end, e.variant), f"{e.michel}: from / to / variant"

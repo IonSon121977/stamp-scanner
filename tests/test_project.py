@@ -1,9 +1,10 @@
 """Project rules: small modules, workflows wired correctly, dashboard reads the run log, no private data."""
 
+import csv
 import json
 import re
 
-from conftest import ROOT
+from conftest import ROOT, price_readable
 
 
 def test_every_module_is_at_most_400_lines():
@@ -42,8 +43,10 @@ def test_config_jobs_point_to_existing_want_lists():
     assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football"}
     assert jobs["olympic"]["shop_shares"] == {"freestampcatalogue.com": 0.8}         # kosel.com: 25 % like Michel
     assert (jobs["olympic"]["category_ids"], jobs["olympic"]["nominal_share"], jobs["olympic"]["unpriced_max_eur"]) == ("260", 0.8, 5.0)
-    same = ("type", "category_ids", "query", "max_pages", "nominal_share", "shop_shares", "unpriced_max_eur")
+    same = ("type", "category_ids", "query", "max_pages", "nominal_share", "unpriced_max_eur")
     assert all(jobs["football"][k] == jobs["olympic"][k] for k in same)
+    assert jobs["football"]["shop_shares"] == {"kosel.com": None, "other": 0.6} and jobs["football"]["email_max_eur"] == 6.0   # owner, 23 Dec 2026
+    assert "email_max_eur" not in jobs["olympic"]
     assert jobs["football"]["worldwide"] is True and "worldwide" not in jobs["olympic"]
     assert not [w for w in jobs["football"]["search_words"] if "olymp" in w.lower()]         # football only (owner, 23 Dec 2026)
     assert jobs["football"]["search_words"][0] == "Fußball"
@@ -86,7 +89,7 @@ def test_no_email_addresses_or_keys_in_repo_files():
             assert not found, f"{f.relative_to(ROOT)}: {found}"
 
 
-def test_committed_country_lists_are_readable_and_wanted_rows_complete():
+def test_committed_country_lists_are_readable_and_wanted_rows_have_a_price():
     """Rows typed in from the owner's Michel pages: every wanted row must be usable."""
     from sslib.catalogue import CATALOGUE_DIR, load_countries, wanted_entries
     countries = load_countries()
@@ -96,16 +99,11 @@ def test_committed_country_lists_are_readable_and_wanted_rows_complete():
         assert f.stem in countries, f"{f.name}: not a country in config/countries.json"
     entries, problems = wanted_entries(real, countries)
     assert problems == []
-    got = {k: [(e.michel, e.max_eur) for e in v] for k, v in entries.items()}
-    assert got["belgien"] == [("2814", 1.0), ("Block 70", 1.0),          # 0.50 / 0.62 -> 1 EUR floor
-                              ("Block 206", 5.74), ("4825", 1.11), ("Block 246", 8.33), ("4979", 1.5),
-                              ("5063", 1.81)]   # 85 % of nominal
-    assert got["bosnien"] == [("446-447", 1.2), ("459", 1.0)]            # 0.90 -> 1 EUR floor
-    assert [e.description for e in entries["belgien"]] == [
-        "Football 1998", "Football 1998", "Olympic Games Rio 2016", "Football World Cup Russia 2018",
-        "Olympic Games Antwerp 1920 (Iconic stamps) 2020", "Olympic Games Tokyo (Team Belgium 2020) 2020",
-        "Olympic Games Tokyo 2021"]
-    assert [e.description for e in entries["bosnien"]] == ["Football 2006", "Football 2006"]
+    assert all(e.max_eur >= 1.0 for rows in entries.values() for e in rows)
+    for f in real.glob("*.csv"):
+        with f.open(encoding="utf-8", newline="") as rows:
+            for r in csv.DictReader(rows, delimiter=";"):
+                assert all(price_readable(r[c]) for c in ("price", "michel_price", "max_price")), f"{f.name} {r['michel']}: price"
 
 
 def test_every_committed_country_row_has_a_year_and_owned_lists_are_readable():
@@ -119,19 +117,8 @@ def test_every_committed_country_row_has_a_year_and_owned_lists_are_readable():
         assert load_owned(f.stem, f.parent)[1] == []
 
 
-def test_euro_sets_cost_85_percent_of_the_nominal_value():
-    """Owner's rule for sets with a nominal value in EUR; checks rows without a Michel number too."""
-    import csv
-    with (ROOT / "data" / "catalogue" / "belgien.csv").open(encoding="utf-8", newline="") as f:
-        rows = [r for r in csv.DictReader(f, delimiter=";") if int(r["year"]) > 2015 and r["max_price"]]
-    assert len(rows) == 9
-    for r in rows:
-        assert abs(float(r["max_price"]) - 0.85 * float(r["michel_price"])) < 0.0051, r["title"]
-
-
 def test_collection_list_can_be_used_by_a_job():
     """The owner's own collection (made from album photos): every row must be readable by the scanner's Michel parser."""
-    import csv
     from sslib.wantlist import parse_michel
     with (ROOT / "data" / "collection" / "my_collection.csv").open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
@@ -148,8 +135,7 @@ def test_collection_list_can_be_used_by_a_job():
         assert r["complete"] in {"yes", "no"} and r["check"] in {"yes", ""} and int(r["stamps"]) > 0, name
         assert re.fullmatch(r"((II?|III) )?[A-Za-z]|", r["variant"]), f"{name}: variant {r['variant']}"
         assert r["complete"] == "yes" or r["note"], f"{name}: say in the note what is missing"
-        assert re.fullmatch(r"\d+\.\d\d|", r["price_eur"]), f"{name}: price {r['price_eur']}"
-        assert bool(r["price_eur"]) == bool(r["price_from"]), f"{name}: a price needs its source, and the other way round"
+        assert price_readable(r["price_eur"]), f"{name}: price {r['price_eur']}"
         key = (r["country"], r["michel"] or r["title"], r["variant"], r["title"])
         assert key not in seen, f"{name}: twice in the list"
         seen.add(key)

@@ -5,14 +5,14 @@ import json
 
 import pytest
 
-from conftest import ROOT
+from conftest import FIXTURES, ROOT
 from sslib.matching import compile_words, find_refs, match_listing
-from sslib.wantlist import load_csv
+from sslib.wantlist import import_excel
 
 CFG = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
 WORDS = compile_words(CFG)
 COUNTRY = ["rumänien", "romania"]          # the country check, where a job asks for it
-ENTRIES = load_csv(ROOT / "data" / "wantlist" / "romania.csv")
+ENTRIES = import_excel(FIXTURES / "romania_sample.xls", "Romania")[0]     # a fixed list, not the owner's current one
 
 
 def hits(title, price=1.0):
