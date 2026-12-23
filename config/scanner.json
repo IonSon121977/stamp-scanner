@@ -277,9 +277,10 @@
     {
       "name": "olympic",
       "label": "Olympic sets you do not have (Europe)",
-      "type": "olympic",
+      "type": "sets",
+      "list": "data/olympic/europe.csv",
       "category_ids": "260",
-      "olympic_words": [
+      "search_words": [
         "Olympia",
         "Olympiade",
         "Olympische",
@@ -287,6 +288,34 @@
         "Olympiasieger",
         "Olympics",
         "Olympic"
+      ],
+      "query": "(postfrisch, MNH, mint, ungebraucht)",
+      "max_pages": 50,
+      "nominal_share": 0.8,
+      "shop_shares": {
+        "freestampcatalogue.com": 0.8
+      },
+      "unpriced_max_eur": 5.0
+    },
+    {
+      "name": "football",
+      "label": "Football sets you do not have",
+      "type": "sets",
+      "list": "data/football/world.csv",
+      "worldwide": true,
+      "category_ids": "260",
+      "search_words": [
+        "Fußball",
+        "Fussball",
+        "Fußballer",
+        "WM",
+        "EM",
+        "Weltmeisterschaft",
+        "Europameisterschaft",
+        "Football",
+        "Soccer",
+        "World Cup",
+        "FIFA"
       ],
       "query": "(postfrisch, MNH, mint, ungebraucht)",
       "max_pages": 50,
