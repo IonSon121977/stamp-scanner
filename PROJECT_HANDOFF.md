@@ -7,7 +7,7 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 
 ## 0. Where things stand (22 Dec 2026)
 
-- **Scheduled:** `romania` (09:05), `olympic` (10:05) and `football` (10:20). **Paused by the owner on 22 Dec 2026, "for the moment":**
+- **Scheduled:** `romania` (09:05), `olympic` (10:05), `football` (10:20), `wwf` (10:35) and `wwf_delcampe` (11:20, in summer 12:20). **Paused by the owner on 22 Dec 2026, "for the moment":**
   `motifs`, `wanted`, `newer`: the `schedule` in their workflow is commented out, everything else is kept, a manual
   start still works. To resume: remove the `# ` in the workflow file (and update `PAUSED` in `tests/test_project.py`).
 - **Last delivery:** a zip with everything changed since the owner's last confirmed upload: sheets left out,
@@ -52,10 +52,9 @@ Once a day **GitHub Actions workflows — one per job, as the owner asked** — 
 is shown on a dashboard (GitHub Pages, `docs/`). Public repo. Built like the owner's
 Portfolio-Manager (scripts + JSON state in the repo + SMTP e-mail + GitHub Secrets).
 
-**Do not scrape** eBay or other sites (eBay's User Agreement forbids it). Delcampe was looked at and
-dropped: its documented API (seller REST, deprecated, off on 5 Oct 2027) has no search of other
-sellers' listings; the new Seller API docs (developers.delcampe.net) could not be read — the owner
-declined allowing that host.
+**Do not scrape** eBay (its User Agreement forbids it) or other sites. **One exception, approved by the owner on 23 Dec 2026:**
+the public WWF category of delcampe.net (§5e). Delcampe's API is for a seller's own items only (paid API Pass), it cannot
+search the offers of others.
 
 ---
 
@@ -69,6 +68,8 @@ declined allowing that host.
 | `newer` | `newer` | category of each country with `after_year` in `config/countries.json` + one search per later year (`2016 (postfrisch, …)`) | **football and Olympic** mint sets (theme word in the title; owner's choice, not all sports) issued after that year, ≤ 5 €, except the owner's owned sets (`data/owned/<country>.csv`); `scripts/sslib/newer.py` |
 | `olympic` | `sets` | category **260** (all stamps), `Olympia (postfrisch, …)` and 6 more Olympic words | exact sets of `data/olympic/europe.csv` the owner does not have, ≤ max price; sets without a price ≤ 5 € with the Michel price they need (§5b) |
 | `football` | `sets` | category **260**, `Fußball (postfrisch, …)` and 10 more football words | exact sets of `data/football/world.csv` the owner does not have; ≤ max price and never over 6 € (§5c) |
+| `wwf` | `sets` | category **260**, `WWF (postfrisch, …)` | sets of `data/wwf/wwf.csv`, ≤ 25 % of the list price (at least 1 €); rows without a number by country + year (§5d) |
+| `wwf_delcampe` | `delcampe` | **delcampe.net**, category W.W.F. > Unused stamps, read page by page (no eBay) | the 3 cheapest offers of each set of `data/wwf/wwf.csv`, same max prices (§5e). Runs only when named in `JOB` |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
   scanner drops the saved state of jobs that are no longer in the config.
@@ -242,6 +243,54 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
 - Ajman / Manama blocks: A and B do not always mean perforated / imperforate (embossed or printed perforation).
 - Not run against real eBay yet: read the log line `result:` of the first run.
 
+## 5d. Job `wwf`: WWF sets the owner does not have (built 23 Dec 2026)
+
+- **List** `data/wwf/wwf.csv`, 534 rows from the owner's Excel (539 rows 1983-2014; 5 marked "il am" = "I have it" left out).
+  Own file on the owner's wish. Columns as in §5b. In the Excel "T" = set, "MS" = mini sheet (`type` = `sheet`); no mark = `set`.
+- **Max price** (owner): 25 % of the price, at least 1 EUR, also under 2 EUR (`price_share`; the other lists use the full price there).
+  No price (11 rows): up to 5 EUR. No 6 EUR limit. Prices are the owner's, `price_from` = `WWF list`.
+- **56 rows have no Michel number** (mostly 2008-2013): matched by country + exactly one year in the title, the year of issue + a WWF
+  word (`match_by_year`, `title_words`; owner agreed). Own section in the e-mail, "check the set". Rows with a number need the number in the title.
+- `type` = `sheet`: titles with Kleinbogen / sheet words are accepted too, for all other rows they are left out.
+- Read differently from the Excel (column `check`): Nicaragua 2627-2630, Kyrgyzstan 750-753 (owner agreed).
+- **Checked with dealers** (23 Dec 2026): the owner's prices are typically 1.33 x freestampcatalogue.de (240 sets) and 1.5 x
+  briefmarken-versand-welt.de (40 sets); not checked in Michel, prices left as they are. 257 numbers confirmed there.
+- **Numbers checked with a second source** (23 Dec 2026): 24 numbers had been corrected or added from freestampcatalogue.de. 19 confirmed
+  elsewhere; Azerbaijan 2005 and Dominica 2005 went back to the owner's numbers, Northern Cyprus 2010 became 684-687; Malawi 2009 is
+  disputed (819-822 or 814-817, so it has a `?`), Indonesia 2010 has one source only. Sources in column `check`; not checked in Michel.
+  A `?` behind the number: found by the number **or** by country + year. At least 5 wrong numbers in the Excel were Stanley Gibbons
+  numbers. birdtheme.org lists Michel and SG side by side (birds only); freestampcatalogue.de stops automatic reading after about 30 pages.
+- **All bird sets compared with birdtheme.org** (23 Dec 2026): Antigua 2009 and Iran 2007 corrected, 21 missing numbers added with a `?`.
+  Four Excel numbers were Scott numbers ("--2039", "678 a-d", "3654 a-d", "1482a-d"): Togo 2006, St. Kitts 2007, Grenada 2007, Turks and
+  Caicos 2007 corrected. "Netherlands 1992, Antilles White-tailed Deer" is now Netherlands Antilles.
+- **Two rows for five sets** (owner agreed): Falkland Islands 1991, New Zealand 1993, Solomon Islands 1993, St. Helena 1993 and Alderney
+  2000 are part of a longer Michel set, so the full set (538-543, 1290-1294, 835-840, 597-602, 145-150) has a row of its own, same price.
+- **Country names:** `config/wwf_countries.json` on top of the football and Olympic files; no host countries here. Mass-issue
+  countries stay in (they are in the owner's list). `Kongo` without more = both Congos. Petite Martinique = Grenada Grenadines.
+- Not run against real eBay yet: read `result:` and "categories of the unclear ones" after the first run.
+
+---
+
+## 5e. Job `wwf_delcampe`: the same list on Delcampe (built 23 Dec 2026)
+
+- **Owner's wish:** the 3 cheapest offers of each set, whatever catalogue the seller uses; "search for year and country and be sure it
+  is WWF". Separate e-mail, one block per set, new offers only. `scripts/sslib/delcampe.py` reads, `offers.py` matches.
+- **Rules for reading, keep them:** robots.txt allows category pages and forbids the search pages (read again in every run); own honest
+  User-Agent, no login, 5 s between pages, once a day, cheapest first and stop above the highest max price (about 40 pages of 240).
+  Delcampe shows only the first 10,000 offers of a list (empty page after that); sorted by price that was 18.80 EUR on 23 Dec 2026. 401 / 403 / 429 or a page without offers = stop at once, never work around a
+  block. Delcampe's charter does not name programs, but 12.1 asks for written permission for use beyond the normal functions; the
+  owner was told and decided to build it. If Delcampe blocks or objects, drop the job.
+- **Prices:** Delcampe shows the currency of the visitor's country (dollars for GitHub). Converted with the ECB's daily rates
+  (free, official); 1.5 % tolerance at the max price because Delcampe's rate differs a little.
+- **Matching:** see the head of `offers.py`. Michel number exact, else country + exactly one year. Yvert / Scott / SG numbers are not
+  compared, only the count of stamps in their range. Another Michel number = left out, unless the row's own number has a `?` or is empty.
+- An offer with neither a Michel number nor "WWF" in the title counts only when the set has no surer offer, and the e-mail says so.
+- Offers still online stay in `data/sent_items.json`, so an old offer is never "new" again. A lower price for the same offer is not e-mailed again.
+- Words in many languages: `config/scanner.json` (job `wwf_delcampe`); country names: `config/delcampe_countries.json` (not used by eBay jobs).
+- **Tried on the real site** (23 Dec 2026, from the build session, not from GitHub): 41 pages, 9,840 offers, no block, 862 matches,
+  576 rows for 296 of 539 sets (first e-mail; later ones only have what is new). 249 rows do not say that the set is complete.
+  Titles without a year or Michel number (1,179) are not found. **Whether Delcampe lets GitHub's servers in is not known yet.**
+
 ---
 
 ## 6. Files
@@ -254,12 +303,15 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
 | `config/scanner.json` | marketplace, words, theme rules, jobs |
 | `config/countries.json` | country key → label, `category_id`, optional `search` word, `after_year`, `after_michel` |
 | `data/wantlist/`, `data/catalogue/`, `data/owned/` | the owner's lists (read only) |
-| `data/collection/my_collection.csv` | what the owner has, from album photos (read only, used by `olympic` and `football`) |
+| `data/collection/my_collection.csv` | what the owner has, from album photos (read only, used by `olympic`, `football`, `wwf` and `wwf_delcampe`) |
 | `data/olympic/europe.csv`, `config/olympic_countries.json` | list and country names of job `olympic` |
 | `data/football/world.csv`, `config/football_countries.json` | the same for job `football` |
+| `data/wwf/wwf.csv`, `config/wwf_countries.json` | the same for jobs `wwf` and `wwf_delcampe` |
+| `config/delcampe_countries.json` | French, Italian, Spanish, Dutch ... country names, job `wwf_delcampe` only |
 | `data/sent_items.json` | e-mailed item IDs per job (bot state) |
 | `docs/index.html` + `docs/data/{runs,health,catalogue}.json` | dashboard + bot state |
-| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml`, `scan_olympic.yml`, `scan_football.yml` | (motifs, wanted, newer: paused; olympic 10:05, football 10:20) one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
+| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml`, `scan_olympic.yml`, `scan_football.yml`, `scan_wwf.yml` | (motifs, wanted, newer: paused; olympic 10:05, football 10:20, wwf 10:35) one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
+| `.github/workflows/scan_wwf_delcampe.yml` | job `wwf_delcampe`: one cron, 10:20 UTC, after all others because it takes about 5 minutes; no eBay secrets |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -279,6 +331,8 @@ reply logged.
 - First `newer` run (21 Dec 2026): 0 matches; one search read only the newest 2,000 of about 32,600
   Belgian listings, so it now searches per year and logs why listings are left out (`result:`). Second run: 835 listings read, 14 matches, but all themes;
   the owner wants football and Olympics only, so a theme filter was added.
+- **"never hinged" fixed** (23 Dec 2026): the eBay jobs other than `romania` threw out "mint never hinged", "ohne Falz" and "falzlos" as
+  hinged. `matching.used_re` now reads them as unused; `tests/test_never_hinged.py`. Listings skipped before are not searched again.
 - **Not verified:** a word plus an OR group in one query (`Bosnien (postfrisch, …)`) — check the
   first run's log for the Bosnia search; Bosnia in Europe can also return Serbian Republic /
   Croatian post (Mostar) listings with other Michel numbers (possible false matches; the e-mail
@@ -294,12 +348,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 366 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 614 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together on 23 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

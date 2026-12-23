@@ -1,8 +1,9 @@
 # stamp-scanner
 
-Searches **ebay.at** once a day and e-mails direct links to new listings. No match, no e-mail.
+Searches **ebay.at** (and for WWF sets also **delcampe.net**) once a day and e-mails direct links to new listings. No match, no e-mail.
 Every run is shown on the dashboard (GitHub Pages). **One GitHub workflow per job**, each with its
-own e-mail, log and "Run workflow" button: Romania 09:05, Olympic 10:05, Football 10:20 (Vienna).
+own e-mail, log and "Run workflow" button: Romania 09:05, Olympic 10:05, Football 10:20, WWF 10:35, WWF on Delcampe 11:20
+(Vienna, winter time; 12:20 in summer).
 **Paused since 22 Dec 2026:** Motifs, Wanted, Newer. To start one again, remove the `# ` in front of `schedule:` and the
 lines under it in `.github/workflows/scan_<job>.yml`; the button still works meanwhile.
 
@@ -14,6 +15,8 @@ lines under it in `.github/workflows/scan_<job>.yml`; the button still works mea
 | `newer` | category of each country with `after_year` | football and Olympic mint sets issued after that year, minus the ones you own | ≤ 5 € |
 | `olympic` | 260 (all stamps) | Olympic sets of Europe you do not have (`data/olympic/europe.csv`) | max price per set; without a price ≤ 5 € |
 | `football` | 260 (all stamps) | football sets worldwide you do not have (`data/football/world.csv`) | max price per set, never over 6 € |
+| `wwf` | 260 (all stamps) | WWF sets worldwide you do not have (`data/wwf/wwf.csv`) | 25 % of the list price, at least 1 €; without a price ≤ 5 € |
+| `wwf_delcampe` | not eBay: delcampe.net, W.W.F. > Unused stamps | the 3 cheapest offers for each set of the same list | the same |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -25,7 +28,7 @@ e-mailed, so a listing found by two jobs is in both e-mails, once each.
 Built like Portfolio-Manager: Python scripts run by GitHub Actions, state as JSON in the repo,
 e-mail via SMTP, credentials in GitHub Secrets. Uses only the official **eBay Browse API**
 (scraping eBay pages is forbidden by eBay's User Agreement). Free: public repo, free eBay
-developer account.
+developer account. The one exception is Delcampe's WWF category, see below.
 
 ## How a listing matches (job "romania")
 
@@ -138,9 +141,35 @@ Italy, France, Belgium, Portugal, Great Britain and the Czech Republic (2011 and
 - `Block A 10 B`, `A 106 A-F 106 A`: a letter in front of the number is part of the Michel number.
 - `check`: what was blurry or unclear in the catalogue photo.
 
+## WWF sets you do not have (job `wwf`, `data/wwf/wwf.csv`)
+
+Made from your Excel list (1983-2014), same columns as the football list. The Excel is not read again: edit the CSV.
+- Max price: **25 % of `michel_price`, at least 1 €** (also for prices under 2 €). `max_price`, if you fill it in, wins. No price: up to 5 €.
+- `michel` empty: found by country + year + "WWF" in the title, in its own section "check the set". Type in the number
+  when you know it, then the match is exact. With a `?` behind it (`690-693?`) both ways are used.
+- `type`: `set`; `sheet` = mini sheet ("MS" in your Excel): the mini sheet and the normal set are both e-mailed; `block`; `single`.
+- Maximum cards, phone cards, coins and lots are left out (`exclude_words` in `config/scanner.json`).
+- You have a set now: delete the row or set `wanted` to `no`.
+- New country in the list: add how sellers write it to `config/wwf_countries.json`.
+
+## The same WWF sets on Delcampe (job `wwf_delcampe`)
+
+Reads Delcampe's public WWF category once a day (about 40 pages, cheapest first, 5 seconds apart, about 5 minutes) and e-mails, for each set of
+`data/wwf/wwf.csv`, the **3 cheapest offers** at or under your max price, cheapest first. After the first run only new ones.
+- Found by the Michel number, or by country + year when the seller uses Yvert, Scott, Stanley Gibbons or no number.
+  The e-mail says which. A different Michel number = left out.
+- Left out: used, hinged, first day covers, maximum cards, proofs, lots; imperforate and sheets unless your list has them.
+- Many sellers offer single stamps of a set without saying so (0.20 €). The e-mail says when "the title does not say that the
+  set is complete"; when none of the three cheapest does, the cheapest one that does is added as a fourth.
+- No year and no Michel number in the title: not found. Two different sets of your list from the same country and year: only
+  found with a Michel number or the count of stamps in the title.
+- Prices are converted to euros with the European Central Bank's rate of the day: a cent or two off. Shipping is not included. For an auction it is the price now.
+- If Delcampe blocks the job, it stops at once and the run is marked as an error. It never tries to get around a block.
+- Number of offers per set: `per_set` in `config/scanner.json`.
+
 ## Your collection (`data/collection/my_collection.csv`)
 
-What you have, worldwide, made from photos of your albums. The jobs `olympic` and `football` leave
+What you have, worldwide, made from photos of your albums. The jobs `olympic`, `football`, `wwf` and `wwf_delcampe` leave
 out every set in it. It is not the owned list of `newer`: a set added here is still e-mailed
 by `newer` unless it is also in `data/owned/`.
 
