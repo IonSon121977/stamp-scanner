@@ -25,7 +25,9 @@ def _no_real_state_files(tmp_path, monkeypatch):
 SET_HEAD = "wanted;country;year;michel;imperforate;title;type;stamps;nominal_eur;michel_price;price_from;max_price;check\n"
 FIXED_LISTS = {
     "olympic": "yes;Germany (Bund);1960;332-335;;Rome;set;4;;3.00;kosel.com;;\n",
-    "football": "yes;Albania;1973;1648-1655;;World Cup Germany 1974;set;8;;4.50;;;\n"}
+    "football": "yes;Albania;1973;1648-1655;;World Cup Germany 1974;set;8;;4.50;;;\n",
+    "wwf": "yes;Sierra Leone;1983;713-716;;Chimpanzee;set;4;;12.00;WWF list;;\n",
+    "wwf_delcampe": "yes;Sierra Leone;1983;713-716;;Chimpanzee;set;4;;12.00;WWF list;;\n"}
 
 
 @pytest.fixture(autouse=True)

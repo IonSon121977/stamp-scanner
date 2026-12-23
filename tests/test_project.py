@@ -16,12 +16,13 @@ def test_every_module_is_at_most_400_lines():
 PAUSED = {"motifs", "wanted", "newer"}          # by the owner, 22 Dec 2026: manual start only
 
 
-def test_six_scan_workflows_one_per_job():
+def test_eight_scan_workflows_one_per_job():
     wfdir = ROOT / ".github" / "workflows"
     assert sorted(p.name for p in wfdir.glob("scan*.yml")) == [
-        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_wanted.yml"]
+        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_wanted.yml",
+        "scan_wwf.yml", "scan_wwf_delcampe.yml"]
     for name, minute, hour in (("romania", 5, 7), ("motifs", 20, 7), ("wanted", 35, 7), ("newer", 50, 7), ("olympic", 5, 8),
-                               ("football", 20, 8)):             # UTC
+                               ("football", 20, 8), ("wwf", 35, 8)):             # UTC
         wf = (wfdir / f"scan_{name}.yml").read_text(encoding="utf-8")
         assert f"JOB:                {name}\n" in wf
         assert f"cron: '{minute} {hour} * * *'" in wf and f"cron: '{minute} {hour + 1} * * *'" in wf
@@ -33,14 +34,31 @@ def test_six_scan_workflows_one_per_job():
         for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
             assert f"secrets.{secret}" in wf
         assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
-        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf and "data/football" not in wf     # the owner's lists: never committed
+        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf and "data/football" not in wf and "data/wwf" not in wf     # the owner's lists: never committed
+
+
+def test_delcampe_workflow_reads_once_a_day_without_ebay_keys():
+    wf = (ROOT / ".github" / "workflows" / "scan_wwf_delcampe.yml").read_text(encoding="utf-8")
+    assert "JOB:                wwf_delcampe\n" in wf and wf.count("cron: '") == 1 and "cron: '20 10 * * *'" in wf
+    assert "EBAY" not in wf and "timeout-minutes: 30" in wf and "ref: ${{ github.ref_name }}" in wf
+    assert "group: stamp-scan-state" in wf and "cancel-in-progress: false" in wf and "if: always()" in wf
+    assert "git add data/sent_items.json docs/data/" in wf and "data/wwf" not in wf
+    assert all(f"secrets.{s}" in wf for s in ("EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"))
 
 
 def test_config_jobs_point_to_existing_want_lists():
     cfg = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
     assert cfg["marketplace"] == "EBAY_AT" and cfg["run_hour_vienna"] == 9
     jobs = {j["name"]: j for j in cfg["jobs"]}
-    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football"}
+    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football", "wwf", "wwf_delcampe"}
+    wwf = jobs["wwf"]
+    assert all(wwf[k] == jobs["football"][k] for k in ("type", "category_ids", "query", "max_pages", "unpriced_max_eur", "worldwide"))
+    assert wwf["price_share"] == 0.25 and wwf["match_by_year"] is True and wwf["search_words"] == ["WWF"] and "email_max_eur" not in wwf
+    delcampe = jobs["wwf_delcampe"]
+    assert all(delcampe[k] == wwf[k] for k in ("list", "price_share", "unpriced_max_eur", "nominal_share", "shop_shares"))
+    assert (delcampe["type"], delcampe["per_set"], delcampe["pause_seconds"]) == ("delcampe", 3, 5)
+    assert delcampe["category"] == "/en_GB/collectables/stamps/w-w-f/unused-stamps/"        # never the search pages
+    assert not {"price_share", "match_by_year", "exclude_words"} & (set(jobs["football"]) | set(jobs["olympic"]))
     assert jobs["olympic"]["shop_shares"] == {"freestampcatalogue.com": 0.8}         # kosel.com: 25 % like Michel
     assert (jobs["olympic"]["category_ids"], jobs["olympic"]["nominal_share"], jobs["olympic"]["unpriced_max_eur"]) == ("260", 0.8, 5.0)
     same = ("type", "category_ids", "query", "max_pages", "nominal_share", "unpriced_max_eur")
