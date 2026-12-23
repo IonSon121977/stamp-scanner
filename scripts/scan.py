@@ -1,7 +1,7 @@
 """scan.py -- the daily run (GitHub Actions; manual runs with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football runs only that job (no JOB = all jobs).
-For the job(s) in config/scanner.json: search ebay.at, match new listings against the job's want
+One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe runs only that job (no JOB = all eBay jobs).
+For the job(s) in config/scanner.json: search ebay.at (wwf_delcampe: read delcampe.net), match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
 """
 
@@ -41,14 +41,17 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
         result = {"entries": 0, "checked": 0, "matches": [], "errors": [f"{type(e).__name__}: {e}"[:200]],
                   "totals": {}, "queries": []}
     status = "error" if result["errors"] else "ok"
+    sent.update((i, vienna(now).date().isoformat()) for i in result.get("online", []))     # still for sale: not new again later
     if result["matches"]:
         subject = f"[STAMPS] {job['label']}: {len(result['matches'])} new match(es)"
         note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first."
                 if job["type"] in ("theme", "newer")
-                else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
+                else "" if job["type"] == "delcampe" else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
                 + (f" Only listings up to {job['email_max_eur']:.2f} €." if job.get("email_max_eur") else "")
                 if job["type"] == "sets" else "Prices at or under your max price.")
-        html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note)
+        note = result.get("note") or note
+        html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note,
+                            "delcampe.net" if job["type"] == "delcampe" else "ebay.at")
         if sender(subject, html, cfg):
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
         else:
@@ -74,7 +77,7 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     if unknown:
         log.error(f"Unknown job(s) in JOB: {', '.join(unknown)}")
         return 2
-    jobs = [j for j in cfg["jobs"] if not wanted_jobs or j["name"] in wanted_jobs]
+    jobs = [j for j in cfg["jobs"] if (j["name"] in wanted_jobs if wanted_jobs else j["type"] != "delcampe")]
     runs = load_runs()
     if not should_run(now, runs, cfg, forced, [j["name"] for j in jobs]):
         log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
@@ -84,11 +87,12 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     drop_removed_jobs(sent, names)
     drop_removed_jobs(runs.get("jobs", {}), names)
     drop_removed_scopes(names)
+    token, token_error = None, None
     try:
-        token, token_error = get_token(env.get("EBAY_CLIENT_ID", ""), env.get("EBAY_CLIENT_SECRET", ""),
-                                       session), None
+        if any(j["type"] != "delcampe" for j in jobs):
+            token = get_token(env.get("EBAY_CLIENT_ID", ""), env.get("EBAY_CLIENT_SECRET", ""), session)
     except EbayError as e:
-        token, token_error = None, str(e)
+        token_error = str(e)
 
     failed, problems = False, []
     for job in jobs:
@@ -96,7 +100,7 @@ def main(now=None, env=None, session=None, sender=None) -> int:
             if token_error:
                 raise EbayError(token_error)
             return search_new(token, q, category, dict(cfg, max_pages=_pages), cutoff, session, _job)
-        res = run_job(job, cfg, search, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender)
+        res = run_job(job, cfg, session if job["type"] == "delcampe" else search, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender)
         failed |= res["status"] != "ok"
         problems += res["health"]
     if problems:
