@@ -2,7 +2,7 @@
 
 Searches **ebay.at** once a day and e-mails direct links to new listings. No match, no e-mail.
 Every run is shown on the dashboard (GitHub Pages). **One GitHub workflow per job**, each with its
-own e-mail, log and "Run workflow" button: Romania 09:05, Olympic 10:05 (Vienna).
+own e-mail, log and "Run workflow" button: Romania 09:05, Olympic 10:05, Football 10:20 (Vienna).
 **Paused since 22 Dec 2026:** Motifs, Wanted, Newer. To start one again, remove the `# ` in front of `schedule:` and the
 lines under it in `.github/workflows/scan_<job>.yml`; the button still works meanwhile.
 
@@ -13,6 +13,7 @@ lines under it in `.github/workflows/scan_<job>.yml`; the button still works mea
 | `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
 | `newer` | category of each country with `after_year` | football and Olympic mint sets issued after that year, minus the ones you own | ≤ 5 € |
 | `olympic` | 260 (all stamps) | Olympic sets of Europe you do not have (`data/olympic/europe.csv`) | max price per set; without a price ≤ 5 € |
+| `football` | 260 (all stamps) | football sets worldwide you do not have (`data/football/world.csv`) | same rules as `olympic` |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -118,20 +119,33 @@ two different sets.
   `michel_price`, also from kosel.com (under 2 €: the full price); at least 1 €.
 - No price in the row: listings up to 5 € are sent with "good if Michel is X € or more", in their own section.
 - `price_from` = kosel.com or freestampcatalogue.com: a **shop price**, not the Michel value.
-- Title without letter = perforated; "B", "ungezähnt", "geschnitten" or "imperf" = imperforate.
+- Title without letter = perforated; "B", "ungezähnt", "geschnitten" or "imperf" = imperforate. A row with
+  `imperforate` = `yes` and **no letter** exists only imperforate (Albania Block 24): the title need not say it.
 - The country must be in the title or in eBay's category name; names: `config/olympic_countries.json`.
 - After a change of the list, the next run looks at everything online again.
 - Issues after 2023 are not in the list yet. List: facts from V. E. Afanasyev's free Olympic catalogue; it has mistakes.
 
+## Football sets you do not have (job `football`, `data/football/world.csv`)
+
+Same columns, price rules and matching as the Olympic list; worldwide; prices are real Michel prices from your catalogue.
+- Football only: the **title of the series** in the catalogue decides, not the picture on the stamp. No Olympic sets.
+- Football titles often name the host of the World Cup ("Albanien WM Mexiko 1970"): a country right after WM / EM /
+  World Cup, or with only the year of the Cup ("Argentina 78"), is read as the host, not as the country of the stamp.
+- New country in the list: add how sellers write it to `config/football_countries.json`.
+- `Block A 10 B`, `A 106 A-F 106 A`: a letter in front of the number is part of the Michel number.
+- `check`: what was blurry or unclear in the catalogue photo.
+
 ## Your collection (`data/collection/my_collection.csv`)
 
-What you have, worldwide, made from photos of your albums. The job `olympic` leaves
+What you have, worldwide, made from photos of your albums. The jobs `olympic` and `football` leave
 out every set in it. It is not the owned list of `newer`: a set added here is still e-mailed
 by `newer` unless it is also in `data/owned/`.
 
-Columns: `country;michel;variant;year;title;theme;stamps;perforation;complete;check;note`. The letter goes in
+Columns: `country;michel;variant;year;title;theme;stamps;perforation;complete;check;price_eur;price_from;note`. The letter goes in
 `variant` (`Block 33` + `A`, not `Block 33 A`). Leave `michel` empty when the number is not known.
 `complete` = `no`: stamps are missing. `check` = `yes`: number or year uncertain.
+`price_eur` is a price for mint stamps (`12.80`); `price_from` says where it is from: a shop, `album label` (your own
+note) or `Michel catalogue`. Empty = none found.
 **The repo is public: anyone can see this list.**
 
 ## Want list
@@ -154,7 +168,7 @@ Rows without a Michel number are skipped (the importer prints them).
    `EBAY_CLIENT_SECRET`, `EMAIL_FROM`, `EMAIL_PASSWORD`, `EMAIL_TO` (same e-mail values as
    Portfolio-Manager).
 3. Repo → Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
-4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" / "- Newer" / "- Olympic" → Run workflow (manual run, always
+4. Actions → "Stamp scan - Romania" / "- Motifs" / "- Wanted" / "- Newer" / "- Olympic" / "- Football" → Run workflow (manual run, always
    runs) to check that it works.
    The log shows HTTP status codes and counts only.
 

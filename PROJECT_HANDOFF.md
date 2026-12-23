@@ -7,14 +7,14 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 
 ## 0. Where things stand (22 Dec 2026)
 
-- **Scheduled:** `romania` (09:05) and `olympic` (10:05). **Paused by the owner on 22 Dec 2026, "for the moment":**
+- **Scheduled:** `romania` (09:05), `olympic` (10:05) and `football` (10:20). **Paused by the owner on 22 Dec 2026, "for the moment":**
   `motifs`, `wanted`, `newer`: the `schedule` in their workflow is commented out, everything else is kept, a manual
   start still works. To resume: remove the `# ` in the workflow file (and update `PAUSED` in `tests/test_project.py`).
 - **Last delivery:** a zip with everything changed since the owner's last confirmed upload: sheets left out,
   one-time search for new wanted rows, Belgian 2016+ rows, the owner's collection list, this file.
   Ask the owner whether it has been uploaded, and compare with the live repo before building the next zip.
 - **In progress:** the owner is loading album photos into `data/collection/my_collection.csv` (§5a).
-- **New:** job `olympic` (§5b), not yet run against real eBay.
+- **Job `olympic` (§5b):** first real run on 23 Dec 2026: 37,477 listings, 761 matches, no errors, e-mail sent.
 
 ---
 
@@ -67,7 +67,8 @@ declined allowing that host.
 | `motifs` | `theme` | **139790** (Fußball motifs) and **162069** (Olympic Games motifs), each + `(postfrisch, MNH, mint, ungebraucht)` | mint sets ≤ 5 €, no lots, no mass-issue countries, 50 cheapest per theme, Olympics first |
 | `wanted` | `catalogue_wanted` | per country with wanted rows: the country's own category (`config/countries.json` `category_id`) + the mint words; optional extra word (`search`) | exact wanted sets of that country, ≤ max price; a new row (or changed max price) is searched once by its number in all listings online |
 | `newer` | `newer` | category of each country with `after_year` in `config/countries.json` + one search per later year (`2016 (postfrisch, …)`) | **football and Olympic** mint sets (theme word in the title; owner's choice, not all sports) issued after that year, ≤ 5 €, except the owner's owned sets (`data/owned/<country>.csv`); `scripts/sslib/newer.py` |
-| `olympic` | `olympic` | category **260** (all stamps), `Olympia (postfrisch, …)` and 6 more Olympic words | exact sets of `data/olympic/europe.csv` the owner does not have, ≤ max price; sets without a price ≤ 5 € with the Michel price they need (§5b) |
+| `olympic` | `sets` | category **260** (all stamps), `Olympia (postfrisch, …)` and 6 more Olympic words | exact sets of `data/olympic/europe.csv` the owner does not have, ≤ max price; sets without a price ≤ 5 € with the Michel price they need (§5b) |
+| `football` | `sets` | category **260**, `Fußball (postfrisch, …)` and 10 more football words | exact sets of `data/football/world.csv` the owner does not have; same limits as `olympic` (§5c) |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
   scanner drops the saved state of jobs that are no longer in the config.
@@ -152,22 +153,24 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
 
 ## 5a. The owner's collection (`data/collection/my_collection.csv`)
 
-What the owner HAS, worldwide, read from photos of the albums. Job `olympic` (§5b) reads it.
-`;`-separated, plain ASCII text, 158 rows on 22 Dec 2026 (138 Olympics, 17 Sport, 3 Football).
+What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic` (§5b) and `football` (§5c) read it.
+`;`-separated, plain ASCII text, 310 rows on 23 Dec 2026 (198 Olympics, 95 Football, 17 Sport).
 **It is in the public repo at the owner's request, so anyone can see it.**
 
 | column | meaning |
 |---|---|
 | `country` | English name (`Germany (Bund)`, `USSR`, `Central African Republic`), **not** the key of `config/countries.json` (`belgien`) and not in that file for most countries: a job needs a mapping |
-| `michel` | `189-196`, `622`, `3193-3195 Zf`, `Block 33`; always readable by `wantlist.parse_michel`. always the FULL set, also when stamps are missing. **Empty = number not found yet** (13 rows) |
+| `michel` | `189-196`, `622`, `3193-3195 Zf`, `Block 33`; always readable by `wantlist.parse_michel`. always the FULL set, also when stamps are missing. **Empty = number not found yet**, or not readable (`Block A 49`) (30 rows) |
 | `variant` | letter of the Michel number: `A`, `B`, `a`, `II A`; empty = none known. Kept apart because `parse_michel` cannot read `189-196 A` or `Block 33 A` |
 | `year` | year of issue |
 | `title` | event; blocks without a number start with `Block` |
 | `theme` | `Olympics`, `Football` or `Sport` |
 | `stamps` | stamps the owner has of that set (block = 1) |
 | `perforation` | `perforated` / `imperforate`; A and B are separate rows |
-| `complete` | `no` = stamps of the set are missing (8 rows) |
-| `check` | `yes` = number or year is uncertain (17 rows) |
+| `complete` | `no` = stamps of the set are missing (10 rows) |
+| `check` | `yes` = number, year or price is uncertain (38 rows) |
+| `price_eur` | price found while looking the set up, for mint stamps in this perforation, `12.80`; empty = none found. **Mostly a dealer's asking price, not the Michel value** (see `price_from`). No job uses it. Filled for 169 of 310 rows (23 Dec 2026): 42 of the 92 football rows added last, 127 of the 218 before them. The owner stopped the lookup there: do not go on with `briefmarkenjansen.com` (one page a minute, too slow for the owner); `freestampcatalogue.com` asks for a human check, `laribum.de` forbids automated reading |
+| `price_from` | the shop: `kosel.com`, `freestampcatalogue.com`, `briefmarkenjansen.com`, `laribum.de` (the last one read only in search results, not on the shop's page). Football rows also: `Michel catalogue` (price of the want list `world.csv`), `album label` (written by the owner on the album page), `ebay.de` (Michel value named by a seller) |
 | `note` | what is missing or uncertain, other catalogue numbers, "owned as sheet" |
 
 - `tests/test_project.py::test_collection_list_can_be_used_by_a_job` checks every row.
@@ -206,11 +209,32 @@ What the owner HAS, worldwide, read from photos of the albums. Job `olympic` (§
   Switzerland are beside Europe on eBay, not inside it. First run and after a change of the list: everything online
   (at most 10,000 per word, `max_pages` 50); else new listings only. A set added to the collection starts no full search.
 - **Country** of a listing: title, else the category names eBay sends (`categories[].categoryName`), with
-  `config/olympic_countries.json`. **Not verified with real eBay data:** check the log line "eBay categories of the
+  `config/olympic_countries.json`. Worked in the first real run (23 Dec 2026). To check again: the log line "eBay categories of the
   unclear ones" after the first run, and add names to the file when needed.
 - 6 rows have a number that cannot be searched (`540YII`, `Block 467A-B`, ...); they are only counted.
 - Listings without a Michel number or without an Olympic word in the title are missed.
+- Rows imperforate without a letter exist only imperforate: since 23 Dec 2026 the title need not say it (bug: 11 rows were missed).
 - Later, not asked for yet: other continents, with an editable list of the mass-issue countries.
+
+## 5c. Job `football`: football sets worldwide the owner does not have (built 23 Dec 2026)
+
+- **List** `data/football/world.csv`, same columns as §5b, 335 rows, 35 countries, typed from 40 photos of the owner's Michel
+  football catalogue (Aden to Aruba, and part of Jamaica to Liechtenstein). `michel_price` = the `**` set price. 25 % rule, no price: up to 5 EUR (owner: "same logic").
+- **Football only** (owner, 23 Dec 2026): the title of the series decides, not the picture. No Olympic Games, Spartakiade,
+  sport games, definitives. "European Championships" (Albania 1963) counts as football.
+- **Pages not photographed yet:** 10-11 (Egypt), 16-17 (Ajman), 32-33 (Algeria, Andorra), 36-42 (after Angola). Cut off, not in
+  the list: Ajman 586 ff. (1970), Manama footballers 1972 and coin overprints 1970, Aden Kathiri overprint 1966, Egypt 2478-2482.
+- **Second part (pages 270-345):** photographed 270-271, the Japan pages up to 279, 280-281, 288-291, 307 (right), 308-311, 334-337, 340-345 and one page each of
+  Kazakhstan (301-302) and Liechtenstein. Everything else between 52 and 345 and after Liechtenstein is not photographed yet. Cut off,
+  not in the list: Kenya 1978 ff., the country above Kazakhstan (Block 45), Libya, Liechtenstein 1998 and later.
+- Comoros 478-484 exist with silver (`a`) and red (`b`) overprint: only the silver price is used, titles rarely say which.
+- Two hosts of one Cup (2002, 2000, 2008, 2012) are both read as hosts (`_CO_HOSTS`).
+- **Collection:** the owner's football stamps (20 album photos, 23 Dec 2026) are in `my_collection.csv`; 5 sets of this list are left out because of them. More photos go there too, not here.
+- Same code as `olympic` (`setlist.py`, job type `sets`), but the country is read by `country_of_worldwide`
+  (`countries.py`): host countries of a World Cup are not the issuer. Names: `config/football_countries.json` + the Olympic file.
+  The mass-issue countries of `theme_rules` are left out unless the list has them (Ajman, Manama).
+- Ajman / Manama blocks: A and B do not always mean perforated / imperforate (embossed or printed perforation).
+- Not run against real eBay yet: read the log line `result:` of the first run.
 
 ---
 
@@ -224,11 +248,12 @@ What the owner HAS, worldwide, read from photos of the albums. Job `olympic` (§
 | `config/scanner.json` | marketplace, words, theme rules, jobs |
 | `config/countries.json` | country key → label, `category_id`, optional `search` word, `after_year`, `after_michel` |
 | `data/wantlist/`, `data/catalogue/`, `data/owned/` | the owner's lists (read only) |
-| `data/collection/my_collection.csv` | what the owner has, from album photos (read only, used by `olympic`) |
+| `data/collection/my_collection.csv` | what the owner has, from album photos (read only, used by `olympic` and `football`) |
 | `data/olympic/europe.csv`, `config/olympic_countries.json` | list and country names of job `olympic` |
+| `data/football/world.csv`, `config/football_countries.json` | the same for job `football` |
 | `data/sent_items.json` | e-mailed item IDs per job (bot state) |
 | `docs/index.html` + `docs/data/{runs,health,catalogue}.json` | dashboard + bot state |
-| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml`, `scan_olympic.yml` | (motifs, wanted, newer: paused; olympic 10:05) one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
+| `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml`, `scan_olympic.yml`, `scan_football.yml` | (motifs, wanted, newer: paused; olympic 10:05, football 10:20) one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); commits only `data/sent_items.json` and `docs/data/` |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -266,7 +291,7 @@ reply logged.
 - `python -m pytest tests -q` — 280 tests. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026, all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together on 23 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.
