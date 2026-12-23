@@ -17,7 +17,7 @@ Then the cheapest first: at most "per_theme" listings per theme, or "total" for 
 import re
 from dataclasses import dataclass
 
-from .matching import find_refs, word_re
+from .matching import find_refs, used_re, word_re
 
 _COUNT = re.compile(r"(?<![\w])(\d{1,2})\s?(?:v|w|werte|values|val)(?![^\W\d_])", re.I)
 
@@ -37,7 +37,7 @@ class Rules:
 
 def compile_rules(cfg: dict) -> Rules:
     r = cfg["theme_rules"]
-    return Rules(word_re(r["mint"]), word_re(r["used"]), word_re(r["lots"]), word_re(r["set_words"]),
+    return Rules(word_re(r["mint"]), used_re(r["used"]), word_re(r["lots"]), word_re(r["set_words"]),
                  word_re(r["sheets"]), word_re(r["blocks"]),
                  word_re(r["excluded_countries"]), {t: word_re(r["themes"][t]) for t in r["theme_order"]},
                  list(r["theme_order"]))

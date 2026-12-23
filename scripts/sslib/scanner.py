@@ -1,17 +1,18 @@
 """scanner.py -- one job: search eBay, drop listings already e-mailed, match the rest.
 
-Five kinds of job (config "type"):
+Six kinds of job (config "type"):
   wantlist          -- match Michel numbers against the owner's list (matching.py)
   theme             -- mint sets of a theme, max price, cheapest first (theme.py)
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
                        in each country's own ebay.at category
   newer             -- sets issued after the last year of the want list, minus the owned ones (newer.py)
-  sets              -- sets of a list the owner does not have: jobs olympic and football (setlist.py)
+  sets              -- sets of a list the owner does not have: jobs olympic, football and wwf (setlist.py)
+  delcampe          -- the cheapest Delcampe offers for the sets of a list: job wwf_delcampe (offers.py), no eBay
 """
 
 from .core import ROOT, log
 from .ebay_api import EbayError
-from .matching import Words, compile_words, match_listing, word_re
+from .matching import Words, compile_words, match_listing, used_re, word_re
 from .wantlist import load_csv
 
 
@@ -90,7 +91,7 @@ def michel_eur(e) -> str:
 def theme_words(cfg: dict) -> Words:
     """Mint / used words of the theme jobs, with the Kleinbogen / Zf words of the want lists."""
     t, w = cfg["theme_rules"], cfg["words"]
-    return Words(word_re(t["mint"]), word_re(t["used"]), word_re(w["kleinbogen"]), word_re(w["zf"]))
+    return Words(word_re(t["mint"]), used_re(t["used"]), word_re(w["kleinbogen"]), word_re(w["zf"]))
 
 
 def country_search(key: str, country: dict, *queries) -> dict:
@@ -144,7 +145,11 @@ def wanted_matches(entries: dict, cfg: dict, found: dict) -> list:
 
 
 def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
-    """search(query, category, cutoff) -> (items, info). Returns counts, matches and errors."""
+    """search(query, category, cutoff) -> (items, info); job type "delcampe": the HTTP session or None.
+    Returns counts, matches and errors."""
+    if job["type"] == "delcampe":
+        from .offers import offers_job
+        return offers_job(job, cfg, sent, search)
     problems, wanted, seen = [], None, None
     if job["type"] == "catalogue_wanted":
         job, wanted, problems, seen = wanted_job(job, job.get("seen", []))

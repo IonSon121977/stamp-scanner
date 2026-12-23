@@ -89,6 +89,11 @@ def word_re(words: list):
     return re.compile("|".join(parts), re.I) if parts else re.compile(r"(?!x)x")
 
 
+def used_re(words: list):
+    """word_re for the used / hinged words, but "never hinged", "not hinged", "ohne Falz" and "falzlos" mean the opposite."""
+    return re.compile(r"(?<!never[\s\-])(?<!not[\s\-])(?<!non[\s\-])(?<!ohne\s)(?!falzlos)(?:" + word_re(words).pattern + ")", re.I)
+
+
 @dataclass(frozen=True)
 class Words:
     mint: object

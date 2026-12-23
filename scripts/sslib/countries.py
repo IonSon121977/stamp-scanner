@@ -5,6 +5,8 @@ country_of            job olympic (config/olympic_countries.json): the first cou
 country_of_worldwide  job football (config/football_countries.json on top): titles often name the host of the
                       World Cup ("Albanien WM Mexiko 1970"): a country named right after WM / EM / World Cup ...
                       or with only the year of the Cup ("Argentina 78") is the host, not the issuing country
+                      job wwf: the same without hosts, config/wwf_countries.json on top of both files
+                      job wwf_delcampe: as wwf, config/delcampe_countries.json (French, Italian ... names) on top
 """
 
 import re
@@ -15,6 +17,8 @@ from .matching import word_re
 
 NAMES_F = ROOT / "config" / "olympic_countries.json"
 FOOTBALL_F = ROOT / "config" / "football_countries.json"
+WWF_F = ROOT / "config" / "wwf_countries.json"
+DELCAMPE_F = ROOT / "config" / "delcampe_countries.json"
 OTHER = "(another country)"
 _HOST_BEFORE = re.compile(
     r"(?<![^\W\d_])(?:\w*weltmeisterschaft\w*|\w*europameisterschaft\w*|WM|EM|World\s?Cup|Championships?|Euro|Coupe du Monde|"
@@ -68,18 +72,20 @@ def country_of(title: str, category_names: list, excluded) -> set:
 
 
 @lru_cache(maxsize=None)
-def _worldwide(names_f, football_f, excluded: str):
+def _worldwide(files: tuple, excluded: str):
     """-> ([(regex, country)], narrower) with every known name; OTHER = countries outside the list."""
-    base, mine = load_json(names_f, {}), load_json(football_f, {})
-    names = {}
-    for data in (base["names"], mine["names"]):
-        for country, words in data.items():
+    parts = [load_json(f, {}) for f in files]
+    names, narrower = {}, {}
+    for data in parts:
+        for country, words in data["names"].items():
             for w in words:
                 names.setdefault(w.lstrip("^"), set()).add(country)
     patterns = [(word_re([w]), c) for w, c in names.items()]
-    patterns += [(word_re([w]), {OTHER}) for w in base["other"] + mine["other"]]
+    patterns += [(word_re([w]), {OTHER}) for data in parts for w in data["other"]]
     patterns.append((re.compile(excluded, re.I), {OTHER}))
-    narrower = {c: base["narrower"].get(c, []) + mine["narrower"].get(c, []) for c in {**base["narrower"], **mine["narrower"]}}
+    for data in parts:
+        for country, inside in data["narrower"].items():
+            narrower.setdefault(country, []).extend(inside)
     return patterns, narrower
 
 
@@ -107,11 +113,12 @@ def _issuers(title: str, spans: list) -> list:
     return keep
 
 
-def country_of_worldwide(title: str, category_names: list, excluded) -> set:
+def country_of_worldwide(title: str, category_names: list, excluded, wwf=False, delcampe=False) -> set:
     """Possible countries of a listing; empty = not clear or a country outside the list."""
-    patterns, narrower = _worldwide(NAMES_F, FOOTBALL_F, excluded.pattern)
+    patterns, narrower = _worldwide((NAMES_F, FOOTBALL_F) + ((WWF_F,) if wwf else ()) + ((DELCAMPE_F,) if delcampe else ()),
+                                    excluded.pattern)
     spans = _spans(title, patterns)
-    issuers = _issuers(title, spans)
+    issuers = [c for _, _, c in spans] if wwf else _issuers(title, spans)
     by_category = {c for name in category_names for _, _, found in _spans(name, patterns) for c in found} - {OTHER}
     named = issuers or ([] if by_category else [set().union(*(c for _, _, c in spans))])
     if not named:
