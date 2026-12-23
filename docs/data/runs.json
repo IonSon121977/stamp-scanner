@@ -282,7 +282,21 @@
           ]
         }
       ]
+    },
+    "wwf_delcampe": {
+      "label": "WWF sets on Delcampe",
+      "runs": [
+        {
+          "started": "2026-12-23T22:38:27+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 539,
+          "checked": 9840,
+          "matches": 576,
+          "error": ""
+        }
+      ]
     }
   },
-  "updated": "2026-12-23T20:01:46+00:00"
+  "updated": "2026-12-23T22:38:27+00:00"
 }
