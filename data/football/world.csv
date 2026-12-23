@@ -1,13 +1,4 @@
 wanted;country;year;michel;imperforate;title;type;stamps;nominal_eur;michel_price;price_from;max_price;check
-yes;Aden (Kathiri);1966;77-83;;World Cup London;set;7;;24.00;;;
-yes;Aden (Qu'aiti);1966;71A-78A;;World Cup London;set;8;;22.00;;;
-yes;Aden (Qu'aiti);1966;71B-78B;yes;World Cup London;set;8;;35.00;;;price blurry: 35 or 36
-yes;Aden (Qu'aiti);1966;Block 1A;;World Cup London;block;1;;25.00;;;price blurry: 25 or 20
-yes;Aden (Qu'aiti);1966;Block 1B;yes;World Cup London;block;1;;85.00;;;price blurry: 80, 85 or 90
-yes;Aden (Upper Yafa);1967;28A-31A;;World Cup London 1966;set;4;;3.50;;;
-yes;Aden (Upper Yafa);1967;28B-31B;yes;World Cup London 1966;set;4;;5.00;;;catalogue prints 5 stamps for B: maybe 28B-32B
-yes;Aden (Upper Yafa);1967;Block 6;yes;World Cup London 1966;block;1;;4.00;;;
-yes;Afars and Issas;1974;104;;World Cup Germany;single;1;;5.00;;;
 yes;Afghanistan;1966;960-962;;World Cup London;set;3;;5.50;;;
 yes;Afghanistan;1986;1474-1480;;World Cup Mexico;set;7;;6.00;;;
 yes;Afghanistan;1986;Block 81;;World Cup Mexico;block;1;;5.50;;;price blurry: 5.50 or 6.50
@@ -15,14 +6,6 @@ yes;Afghanistan;1996;1681-1686;;World Cup France 1998 (I);set;6;;5.00;;;
 yes;Afghanistan;1996;Block 88;;World Cup France 1998 (I);block;1;;4.00;;;
 yes;Afghanistan;1997;1747-1752;;World Cup France 1998 (II);set;6;;5.00;;;
 yes;Afghanistan;1997;Block 97;;World Cup France 1998 (II);block;1;;4.00;;;
-yes;Egypt;1970;997-999;;African Basketball and Football Championships;set;3;;2.50;;;
-yes;Egypt;1985;1515-1519;;25 years Cairo Stadium: football;set;5;;3.50;;;
-yes;Egypt;1986;1553-1554;;Africa Cup;set;2;;1.20;;;
-yes;Egypt;1987;1577-1579;;African football cups;set;3;;1.50;;;
-yes;Egypt;1987;Block 43;yes;African football cups;block;1;;4.00;;;
-yes;Egypt;1990;1678;;World Cup Italy;single;1;;0.40;;;
-yes;Egypt;1990;Block 51;yes;World Cup Italy;block;1;;2.20;;;
-yes;Egypt;2013;2496;;African U-20 football championship;single;1;;1.20;;;
 yes;Aitutaki;1981;412-419;;World Cup Spain 1982;set;8;;6.60;;;
 yes;Aitutaki;1981;Block 33;;World Cup Spain 1982;block;1;;7.00;;;
 yes;Ajman;1968;303A-308A;;Inter Milan;set;6;;10.00;;;
@@ -127,20 +110,6 @@ yes;Andorra (French);1998;526;;World Cup France;single;1;;3.00;;;"overprint for 
 yes;Andorra (French);1999;536;;European Championship qualifier football;single;1;;2.20;;;number blurry: 536 or 538
 yes;Andorra (Spanish);1982;155-156;;World Cup Spain;set;2;;3.50;;;
 yes;Andorra (Spanish);2010;372;;World Cup South Africa;single;1;0.78;;;;number blurry
-yes;Angola;1986;739-744;;World Cup Mexico;set;6;;7.00;;;
-yes;Angola;1989;777-779;;Football championship;set;3;;1.80;;;
-yes;Angola;1994;960-963;;World Cup USA;set;4;;8.50;;;
-yes;Angola;1997;1149-1154;;World Cup France 1998;set;6;;8.00;;;catalogue: printed as a small sheet
-yes;Angola;1997;1155-1159;;World Cup France 1998;set;5;;7.00;;;catalogue: printed as a small sheet
-yes;Angola;1997;Block 36;;World Cup France 1998;block;1;;5.00;;;
-yes;Angola;1997;Block 37;;World Cup France 1998;block;1;;5.50;;;
-yes;Angola;2002;1666-1667;;World Cup Japan and South Korea;set;2;;11.00;;;
-yes;Angola;2002;Block 100;;World Cup Japan and South Korea;block;1;;10.00;;;
-yes;Angola;2004;1742;;100 years of FIFA;single;1;;1.90;;;
-yes;Angola;2006;1765-1766;;World Cup Germany;set;2;;10.00;;;
-yes;Angola;2006;Block 116;;World Cup Germany;block;1;;12.00;;;
-yes;Angola;2010;1827-1830;;Africa Cup;set;4;;9.00;;;
-yes;Angola;2010;Block 128;;Africa Cup;block;1;;7.50;;;
 yes;Argentina;1977;1299-1300;;World Cup Argentina 1978;set;2;;1.70;;;
 yes;Argentina;1978;1322;;World Cup Argentina;single;1;;6.50;;;
 yes;Argentina;1978;1323;;World Cup Argentina;single;1;;1.20;;;1323 Y is 140 €
@@ -284,3 +253,49 @@ yes;Kuwait;1982;934-935;;World Cup Spain;set;2;;5.00;;;
 yes;Liechtenstein;1954;322-325;;Football;set;4;;64.00;;;"series title cut off in the photo; all four stamps show football"
 yes;Liechtenstein;1974;606;;World Cup Germany;single;1;;1.20;;;
 yes;Liechtenstein;1982;799-801;;World Cup Spain;set;3;;4.40;;;
+yes;Germany (Bund);2014;3095;;World Champion 2014;single;1;0.60;;;;number from a dealer, not from Michel
+yes;Germany (Bund);2018;3380-3382;;Sporthilfe: legendary football matches;set;3;;8.70;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Germany (Bund);2020;3568;;Fritz Walter;single;1;;1.60;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Germany (Bund);2021;3611;;European Championship 2020;single;1;;3.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Germany (Bund);2022;3675;;Sepp Herberger;single;1;;1.40;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Germany (Bund);2023;3787;;Bert Trautmann;single;1;;3.25;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Germany (Bund);2024;3835;;UEFA EURO 2024;single;1;;1.40;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Germany (Bund);2026;3974;;World Cup 2006 (Sommermärchen);single;1;;1.60;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2012;3547;;Juventus champion 2011/12;single;1;;;;;number from a seller in a web search, not from Michel
+yes;Italy;2014;3719;;Juventus champion 2013/14;single;1;0.70;;;;number from a seller in a web search, not from Michel
+yes;Italy;2015;3800;;Juventus champion 2014/15;single;1;0.80;;;;number from a seller in a web search, not from Michel
+yes;Italy;2016;3905;;Football pools (Totocalcio);single;1;;1.90;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2016;3916;;Juventus champion 2015/16;single;1;0.95;;;;number from a dealer, not from Michel
+yes;Italy;2016;3962;;Tommaso Maestrelli;single;1;;1.90;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2017;3989;;Juventus champion 2016/17;single;1;0.95;;;;number from a dealer, not from Michel
+yes;Italy;2018;4056;;120 years Italian Football Federation;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2018;4059;;Juventus champion 2017/18;single;1;1.10;;;;number from a dealer, not from Michel
+yes;Italy;2018;4064;;125 years Genoa Cricket and Football Club;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2018;4070;;FC Internazionale Milano;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2018;4076;;Football centre Coverciano;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2018;4077;;Italian Football Federation, 50 years;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2018;4085;;Vittorio Pozzo;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2019;4088;;Valentino Mazzola;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2019;4181;;Amateur football league;single;1;1.10;;;;number from a dealer, not from Michel
+yes;Italy;2020;4183;;120 years S.S. Lazio;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2020;4194;;Cagliari Calcio;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2020;4247;;SSC Napoli, Italian Cup winner;single;1;1.10;;;;number from a dealer, not from Michel
+yes;Italy;2020;4250;;120 years Palermo football club;single;1;;2.30;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2021;4330;;Inter champion 2020/21;single;1;1.10;;;;number from a dealer, not from Michel
+yes;Italy;2021;4331;;European Championship 2020;single;1;;2.40;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2022;4478;;40 years World Cup 1982;single;1;;11.25;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2024;4637;;50 years first Lazio championship;single;1;;2.85;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2024;4664;;Inter champion 2023/24;single;1;1.25;;;;number from a dealer, not from Michel
+yes;Italy;2025;4817;;Napoli champion 2024/25;single;1;;3.00;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Italy;2026;4941;;100 years ACF Fiorentina;single;1;;3.00;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;France;2016;6441;;European Championship 2016 (cup);single;1;2.00;;;;number from a dealer, not from Michel
+yes;France;2017;6747;;French Football Cup;single;1;;1.45;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Belgium;2018;4825;;World Cup Russia;single;1;1.30;;;;number from a dealer, not from Michel
+yes;Belgium;2020;4980;;Football unites;single;1;;;;;number from a seller in a web search, not from Michel
+yes;Belgium;2021;Block 262;;European Championship 2020;block;1;11.10;;;;number from a dealer, not from Michel
+yes;Belgium;2026;5448;;World Cup 2026;single;1;;5.05;kosel.com;;number from a dealer, not from Michel
+yes;Portugal;2016;Block 398;;European Champion 2016;block;1;2.00;;;;number from a dealer, not from Michel
+yes;Portugal;2018;4373;;Fernando Peyroteo;single;1;;1.05;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Portugal;2019;4529;;Pinga (Artur de Sousa);single;1;;1.00;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Great Britain;2022;4927-4932;;150 years FA Cup;set;6;;24.45;briefmarkenwelt-geier.de;;number from a dealer, not from Michel
+yes;Czech Republic;2013;783;;Josef Bican;single;1;;;;;number from a seller in a web search, not from Michel
