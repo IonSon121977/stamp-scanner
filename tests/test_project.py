@@ -15,11 +15,12 @@ def test_every_module_is_at_most_400_lines():
 PAUSED = {"motifs", "wanted", "newer"}          # by the owner, 22 Dec 2026: manual start only
 
 
-def test_five_scan_workflows_one_per_job():
+def test_six_scan_workflows_one_per_job():
     wfdir = ROOT / ".github" / "workflows"
     assert sorted(p.name for p in wfdir.glob("scan*.yml")) == [
-        "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_wanted.yml"]
-    for name, minute, hour in (("romania", 5, 7), ("motifs", 20, 7), ("wanted", 35, 7), ("newer", 50, 7), ("olympic", 5, 8)):   # UTC
+        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_wanted.yml"]
+    for name, minute, hour in (("romania", 5, 7), ("motifs", 20, 7), ("wanted", 35, 7), ("newer", 50, 7), ("olympic", 5, 8),
+                               ("football", 20, 8)):             # UTC
         wf = (wfdir / f"scan_{name}.yml").read_text(encoding="utf-8")
         assert f"JOB:                {name}\n" in wf
         assert f"cron: '{minute} {hour} * * *'" in wf and f"cron: '{minute} {hour + 1} * * *'" in wf
@@ -31,16 +32,22 @@ def test_five_scan_workflows_one_per_job():
         for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
             assert f"secrets.{secret}" in wf
         assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
-        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf     # the owner's lists: never committed
+        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf and "data/football" not in wf     # the owner's lists: never committed
 
 
 def test_config_jobs_point_to_existing_want_lists():
     cfg = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
     assert cfg["marketplace"] == "EBAY_AT" and cfg["run_hour_vienna"] == 9
     jobs = {j["name"]: j for j in cfg["jobs"]}
-    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic"}
+    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football"}
     assert jobs["olympic"]["shop_shares"] == {"freestampcatalogue.com": 0.8}         # kosel.com: 25 % like Michel
     assert (jobs["olympic"]["category_ids"], jobs["olympic"]["nominal_share"], jobs["olympic"]["unpriced_max_eur"]) == ("260", 0.8, 5.0)
+    same = ("type", "category_ids", "query", "max_pages", "nominal_share", "shop_shares", "unpriced_max_eur")
+    assert all(jobs["football"][k] == jobs["olympic"][k] for k in same)
+    assert jobs["football"]["worldwide"] is True and "worldwide" not in jobs["olympic"]
+    assert not [w for w in jobs["football"]["search_words"] if "olymp" in w.lower()]         # football only (owner, 23 Dec 2026)
+    assert jobs["football"]["search_words"][0] == "Fußball"
+    assert (ROOT / jobs["football"]["list"]).is_file() and (ROOT / jobs["olympic"]["list"]).is_file()
     assert jobs["romania"]["searches"] == [
         {"category_ids": "47169", "queries": ["(postfrisch, MNH, mint, ungebraucht, Falz)"]}]
     assert jobs["motifs"]["searches"] == [
@@ -130,7 +137,7 @@ def test_collection_list_can_be_used_by_a_job():
         reader = csv.DictReader(f, delimiter=";")
         rows = list(reader)
     assert reader.fieldnames == ["country", "michel", "variant", "year", "title", "theme", "stamps", "perforation",
-                                 "complete", "check", "note"]
+                                 "complete", "check", "price_eur", "price_from", "note"]
     assert rows
     seen = set()
     for r in rows:
@@ -141,6 +148,8 @@ def test_collection_list_can_be_used_by_a_job():
         assert r["complete"] in {"yes", "no"} and r["check"] in {"yes", ""} and int(r["stamps"]) > 0, name
         assert re.fullmatch(r"((II?|III) )?[A-Za-z]|", r["variant"]), f"{name}: variant {r['variant']}"
         assert r["complete"] == "yes" or r["note"], f"{name}: say in the note what is missing"
+        assert re.fullmatch(r"\d+\.\d\d|", r["price_eur"]), f"{name}: price {r['price_eur']}"
+        assert bool(r["price_eur"]) == bool(r["price_from"]), f"{name}: a price needs its source, and the other way round"
         key = (r["country"], r["michel"] or r["title"], r["variant"], r["title"])
         assert key not in seen, f"{name}: twice in the list"
         seen.add(key)

@@ -83,8 +83,8 @@ def test_matches_are_emailed_once_and_logged():
     mint = "(postfrisch, MNH, mint, ungebraucht)"
     newer = [s for s in ebay.searches if s[0] == "4744"]             # Belgium after 2015: one per year
     assert newer == [("4744", f"{y} {mint}") for y in range(2016, newer_year() + 1)]
-    olympic = [s for s in ebay.searches if s[0] == "260"]
-    assert len(olympic) == 7 and olympic[0] == ("260", f"Olympia {mint}")
+    olympic = [s for s in ebay.searches if s[0] == "260"]            # 7 Olympic + 11 football words
+    assert len(olympic) == 18 and olympic[7] == ("260", f"Fußball {mint}") and olympic[0] == ("260", f"Olympia {mint}")
     assert code == 0 and ebay.searches[:-len(newer) - len(olympic)] == [("47169", "(postfrisch, MNH, mint, ungebraucht, Falz)"),
                                            ("139790", mint), ("162069", mint)]   # no wanted rows -> no search
     [(subject, html)] = mail.sent
@@ -129,7 +129,7 @@ def test_ebay_error_is_logged_and_warned_after_two_runs():
     r = runs["jobs"]["romania"]["runs"][0]
     assert r["status"] == "error" and "HTTP 401" in r["error"]
     code, mail, _, _ = run(ITEMS, token_status=401)
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 4 problem(s)"]      # one e-mail, all jobs
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 5 problem(s)"]      # one e-mail, all jobs
     code, mail, _, _ = run(ITEMS, token_status=401)
     assert mail.sent == []                                            # once per problem
     assert json.loads(health.HEALTH_F.read_text())["scopes"]["romania"][0]["key"] == "romania:error"
@@ -261,12 +261,12 @@ def test_wanted_rows_are_searched_in_the_country_category_and_the_lists_are_neve
 def test_failed_health_email_is_tried_again_next_run():
     run(ITEMS, token_status=401)
     _, mail, _, _ = run(ITEMS, token_status=401, mail=Mail(ok=False))        # warning due, e-mail fails
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 4 problem(s)"]
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 5 problem(s)"]
     assert json.loads(health.HEALTH_F.read_text())["alerted"] == {}
     _, mail, _, _ = run(ITEMS, token_status=401)                              # sent now
-    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 4 problem(s)"]
+    assert [s for s, _ in mail.sent] == ["[STAMPS HEALTH] 5 problem(s)"]
     assert set(json.loads(health.HEALTH_F.read_text())["alerted"]) == {
-        "romania:error", "motifs:error", "newer:error", "olympic:error"}
+        "romania:error", "motifs:error", "newer:error", "olympic:error", "football:error"}
     _, mail, _, _ = run(ITEMS, token_status=401)                              # and only once
     assert mail.sent == []
 

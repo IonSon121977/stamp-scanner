@@ -9,13 +9,15 @@ import pytest
 
 import scan
 from conftest import ROOT
-from sslib import olympic, state
-from sslib.olympic import (PRICED, UNPRICED, country_of, load_collection, load_sets, needed_michel, olympic_job,
-                           olympic_matches, parse_number)
+from sslib import setlist, state
+from sslib.countries import country_of
+from sslib.setlist import (PRICED, UNPRICED, load_collection, load_sets, needed_michel, parse_number, sets_job,
+                           sets_matches)
 from sslib.theme import compile_rules
 
 CFG = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
 JOB = next(j for j in CFG["jobs"] if j["name"] == "olympic")
+LIST_F = ROOT / JOB["list"]
 EXCLUDED = compile_rules(CFG).countries
 HEAD = "wanted;country;year;michel;imperforate;title;type;stamps;nominal_eur;michel_price;price_from;max_price;check\n"
 ROWS = """yes;Hungary;1960;1686A-1696A;;Rome;set;11;;20.00;;;
@@ -47,7 +49,7 @@ def match(tmp_path):
         sets = load_sets(JOB["nominal_share"], *files(tmp_path, own))[0]
         it = {"itemId": "1", "title": title, "price": {"value": str(price), "currency": currency},
               "buyingOptions": ["FIXED_PRICE"], "categories": [{"categoryId": "1", "categoryName": c} for c in categories]}
-        return olympic_matches(JOB, CFG, {"1": (it, {None})}, sets, 2026)
+        return sets_matches(JOB, CFG, {"1": (it, {None})}, sets, 2026)
     return go
 
 
@@ -137,7 +139,7 @@ def test_country(title, categories, expected):
 
 def test_every_country_of_the_list_has_names():
     data = json.loads((ROOT / "config" / "olympic_countries.json").read_text(encoding="utf-8"))
-    with olympic.LIST_F.open(encoding="utf-8", newline="") as f:
+    with LIST_F.open(encoding="utf-8", newline="") as f:
         used = {r["country"] for r in csv.DictReader(f, delimiter=";")}
     known = set(data["names"])                                       # also countries the owner took off the list
     assert used <= known and "Spain" in known
@@ -232,7 +234,7 @@ def test_priced_first_then_by_country_and_price(tmp_path):
     titles = [("a", "Ungarn 1960 Olympia Block 30 **", 1), ("b", "Ungarn Olympia Mi. 1686-1696 **", 4),
               ("c", "Ungarn Olympia Mi. 1686-1696 **", 3), ("d", "DDR Olympia Mi. 746-749 **", 1.5)]
     found = {i: ({"itemId": i, "title": t, "price": {"value": str(p), "currency": "EUR"}}, {None}) for i, t, p in titles}
-    assert [m["item_id"] for m in olympic_matches(JOB, CFG, found, sets, 2026)] == ["d", "c", "b", "a"]
+    assert [m["item_id"] for m in sets_matches(JOB, CFG, found, sets, 2026)] == ["d", "c", "b", "a"]
 
 
 def test_log_has_reasons_and_categories_but_no_titles(match, caplog):
@@ -248,7 +250,7 @@ def test_roman_version_number_apart_from_the_number(tmp_path):
 
     def found(title):
         it = {"itemId": "1", "title": title, "price": {"value": "1", "currency": "EUR"}}
-        return [m["hits"][0].split(" · ")[1] for m in olympic_matches(JOB, CFG, {"1": (it, {None})}, sets, 2026)]
+        return [m["hits"][0].split(" · ")[1] for m in sets_matches(JOB, CFG, {"1": (it, {None})}, sets, 2026)]
     assert found("Russland 2014 Olympia Block 198 I **") == ["Block 198I"]
     assert found("Russland 2014 Olympia Block 198 **") == ["Block 198"]
     assert found("Russland 2014 Olympia Block 198 II **") == []
@@ -258,14 +260,14 @@ def test_roman_version_number_apart_from_the_number(tmp_path):
 # -- the job ------------------------------------------------------------------------------------
 def test_searches_all_stamps_and_everything_again_only_after_a_list_change(monkeypatch, tmp_path):
     lst, own = files(tmp_path, rows=ROWS.replace("40.00;kosel.com", "40.00;freestampcatalogue.com"))
-    monkeypatch.setattr(olympic, "LIST_F", lst)
-    monkeypatch.setattr(olympic, "COLLECTION_F", own)
-    job, sets, [key] = olympic_job(JOB, [])
+    monkeypatch.setattr(setlist, "COLLECTION_F", own)
+    mine = dict(JOB, list=str(lst))
+    job, sets, [key] = sets_job(mine, [])
     [s] = job["searches"]
     assert s["category_ids"] == "260" and s["first"] is True and len(sets) == 11
     assert s["queries"][0] == "Olympia (postfrisch, MNH, mint, ungebraucht)" and len(s["queries"]) == 7
     assert [x.max_eur for x in sets if x.michel == "1686B-1696B"] == [32.0]      # 80 % of the shop price
-    assert olympic_job(JOB, [key])[0]["searches"][0]["first"] is False
+    assert sets_job(mine, [key])[0]["searches"][0]["first"] is False
 
 
 def test_whole_run_sends_one_email_and_reads_up_to_50_pages():
@@ -304,7 +306,7 @@ def test_whole_run_sends_one_email_and_reads_up_to_50_pages():
 
 # -- the real list ------------------------------------------------------------------------------
 def test_real_list_is_usable():
-    with olympic.LIST_F.open(encoding="utf-8", newline="") as f:
+    with LIST_F.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
         rows = list(reader)
     assert ";".join(reader.fieldnames) + "\n" == HEAD
@@ -320,8 +322,8 @@ def test_real_list_is_usable():
         assert key not in seen, f"{name}: twice"
         seen.add(key)
         assert all(re.fullmatch(r"\d+(\.\d+)?|", r[c]) for c in ("nominal_eur", "michel_price", "max_price")), f"{name}: price"
-    sets, left, _ = load_sets(JOB["nominal_share"], shop_shares=JOB["shop_shares"])
-    assert (left["number cannot be searched"], left["not wanted"], left["owned"]) == (6, 2, 1)
+    sets, left, _ = load_sets(JOB["nominal_share"], LIST_F, shop_shares=JOB["shop_shares"])
+    assert (left["number cannot be searched"], left["not wanted"], left["owned"]) == (6, 2, 7)
     top = {(s.country, s.michel): s.max_eur for s in sets}
     assert top[("Albania", "Block 26A")] == 7.5 and top[("Hungary", "1686B-1696B")] == 9.6    # 25 % Michel, 80 % shop
     assert all(s.max_eur is None or s.max_eur >= 1.0 for s in sets)
