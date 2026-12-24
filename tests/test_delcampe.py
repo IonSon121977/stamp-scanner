@@ -311,9 +311,9 @@ def test_unreadable_pages_are_an_error_not_an_empty_result(monkeypatch):
 NOW = datetime(2026, 12, 23, 10, 25, tzinfo=timezone.utc)
 
 
-def run(site, now=NOW, ok=True):
+def run(site, now=NOW, ok=True, **more):
     mails = []
-    code = scan.main(now=now, env={"FORCE_RUN": "1", "JOB": "wwf_delcampe", "EBAY_CLIENT_ID": "I", "EBAY_CLIENT_SECRET": "S"}, session=site, sender=lambda s, h, c: mails.append((s, h)) or ok)
+    code = scan.main(now=now, env={"FORCE_RUN": "1", "JOB": "wwf_delcampe", "EBAY_CLIENT_ID": "I", "EBAY_CLIENT_SECRET": "S", **more}, session=site, sender=lambda s, h, c: mails.append((s, h)) or ok)
     return code, mails
 
 
@@ -334,6 +334,25 @@ def test_whole_run_sends_only_new_offers():
     assert "no 4</a>" in html and "no 2</a>" not in html and "no. 3 of 3 by price" in html
     rec = state.load_runs(state.RUNS_F)["jobs"]["wwf_delcampe"]["runs"][0]
     assert (rec["status"], rec["entries"], rec["checked"], rec["matches"]) == ("ok", 1, 3, 1)
+
+
+def test_send_again_sends_everything_once_more_and_keeps_the_memory():
+    a, b = (1, "1.07", "fixed-price"), (2, "2.14", "bid")
+    run(sierra(a, b))
+    before = state.load_sent()["wwf_delcampe"]
+    assert len(before) == 2 and run(sierra(a, b), SEND_AGAIN="0")[1] == []
+    [(subject, html)] = run(sierra(a), SEND_AGAIN="1")[1]
+    assert "1 new match(es)" in subject and "no 1</a>" in html and "Everything again, also offers e-mailed before. New offers" in html
+    assert state.load_sent()["wwf_delcampe"] == before                               # 2 is not forgotten
+    assert run(sierra(a, b))[1] == []
+
+
+def test_send_again_is_only_for_delcampe(monkeypatch):
+    asked = []
+    monkeypatch.setattr(scan, "get_token", lambda *a: "T")
+    monkeypatch.setattr(scan, "run_job", lambda job, *a, again=False: asked.append((job["name"], again)) or {"status": "ok", "health": []})
+    scan.main(now=NOW, env={"FORCE_RUN": "1", "JOB": "wwf,wwf_delcampe", "SEND_AGAIN": "1"}, sender=lambda *a: True)
+    assert asked == [("wwf", False), ("wwf_delcampe", True)]
 
 
 def test_a_failed_email_is_sent_again():

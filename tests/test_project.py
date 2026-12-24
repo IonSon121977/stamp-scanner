@@ -13,33 +13,37 @@ def test_every_module_is_at_most_400_lines():
     assert not big, f"split these modules: {big}"
 
 
-PAUSED = {"motifs", "wanted", "newer"}          # by the owner, 22 Dec 2026: manual start only
+ON_REQUEST = {"motifs", "wanted", "newer", "olympic", "football", "wwf"}       # by the owner, 24 Dec 2026: only romania and stickers run daily
 
 
-def test_eight_scan_workflows_one_per_job():
+def test_nine_scan_workflows_one_per_job():
     wfdir = ROOT / ".github" / "workflows"
     assert sorted(p.name for p in wfdir.glob("scan*.yml")) == [
-        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_wanted.yml",
+        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_stickers.yml", "scan_wanted.yml",
         "scan_wwf.yml", "scan_wwf_delcampe.yml"]
     for name, minute, hour in (("romania", 5, 7), ("motifs", 20, 7), ("wanted", 35, 7), ("newer", 50, 7), ("olympic", 5, 8),
-                               ("football", 20, 8), ("wwf", 35, 8)):             # UTC
+                               ("football", 20, 8), ("wwf", 35, 8), ("stickers", 40, 7)):             # UTC
         wf = (wfdir / f"scan_{name}.yml").read_text(encoding="utf-8")
         assert f"JOB:                {name}\n" in wf
         assert f"cron: '{minute} {hour} * * *'" in wf and f"cron: '{minute} {hour + 1} * * *'" in wf
         active = [line.strip() for line in wf.splitlines() if not line.lstrip().startswith("#")]
-        assert ("schedule:" in active) is (name not in PAUSED) and sum("cron:" in x for x in active) == (0 if name in PAUSED else 2)
-        assert ("(paused)" in active[0]) is (name in PAUSED)
+        assert ("schedule:" in active) is (name not in ON_REQUEST) and sum("cron:" in x for x in active) == (0 if name in ON_REQUEST else 2)
+        assert ("(on request)" in active[0]) is (name in ON_REQUEST) and "ref: ${{ github.ref_name }}" in wf          # newest state files
         assert "workflow_dispatch" in wf and "github.event_name == 'workflow_dispatch' && '1'" in wf
         assert "group: stamp-scan-state" in wf and "cancel-in-progress: false" in wf
         for secret in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "EMAIL_FROM", "EMAIL_PASSWORD", "EMAIL_TO"):
             assert f"secrets.{secret}" in wf
         assert "if: always()" in wf and "git add data/sent_items.json docs/data/" in wf
-        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf and "data/football" not in wf and "data/wwf" not in wf     # the owner's lists: never committed
+        assert "data/catalogue" not in wf and "data/wantlist" not in wf and "data/owned" not in wf and "data/collection" not in wf and "data/olympic" not in wf and "data/football" not in wf and "data/wwf" not in wf and "data/stickers" not in wf     # the owner's lists: never committed
 
 
-def test_delcampe_workflow_reads_once_a_day_without_ebay_keys():
+def test_delcampe_workflow_runs_on_request_without_ebay_keys():
     wf = (ROOT / ".github" / "workflows" / "scan_wwf_delcampe.yml").read_text(encoding="utf-8")
-    assert "JOB:                wwf_delcampe\n" in wf and wf.count("cron: '") == 1 and "cron: '20 10 * * *'" in wf
+    assert "JOB:                wwf_delcampe\n" in wf
+    active = [line.strip() for line in wf.splitlines() if not line.lstrip().startswith("#")]
+    assert "schedule:" not in active and not any("cron:" in x for x in active) and "(on request)" in active[0]
+    assert "send_again:" in active and "type: boolean" in active and "default: false" in active
+    assert "SEND_AGAIN:         ${{ inputs.send_again && '1' || '0' }}" in active
     assert "EBAY" not in wf and "timeout-minutes: 30" in wf and "ref: ${{ github.ref_name }}" in wf
     assert "group: stamp-scan-state" in wf and "cancel-in-progress: false" in wf and "if: always()" in wf
     assert "git add data/sent_items.json docs/data/" in wf and "data/wwf" not in wf
@@ -50,7 +54,7 @@ def test_config_jobs_point_to_existing_want_lists():
     cfg = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
     assert cfg["marketplace"] == "EBAY_AT" and cfg["run_hour_vienna"] == 9
     jobs = {j["name"]: j for j in cfg["jobs"]}
-    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football", "wwf", "wwf_delcampe"}
+    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football", "wwf", "wwf_delcampe", "stickers"}
     wwf = jobs["wwf"]
     assert all(wwf[k] == jobs["football"][k] for k in ("type", "category_ids", "query", "max_pages", "unpriced_max_eur", "worldwide"))
     assert wwf["price_share"] == 0.25 and wwf["match_by_year"] is True and wwf["search_words"] == ["WWF"] and "email_max_eur" not in wwf
