@@ -68,7 +68,7 @@ search the offers of others.
 | `football` | `sets` | category **260**, `Fußball (postfrisch, …)` and 10 more football words | exact sets of `data/football/world.csv` the owner does not have; ≤ max price and never over 6 € (§5c) |
 | `wwf` | `sets` | category **260**, `WWF (postfrisch, …)` | sets of `data/wwf/wwf.csv`, ≤ 25 % of the list price (at least 1 €); rows without a number by country + year (§5d) |
 | `wwf_delcampe` | `delcampe` | **delcampe.net**, category W.W.F. > Unused stamps, read page by page (no eBay) | the 3 cheapest offers of each set of `data/wwf/wwf.csv`, same max prices (§5e). Runs only when named in `JOB` |
-| `stickers` | `stickers` | **ebay.at 9831** and **ebay.it 141755** (located in Italy), 25 searches each, all offers online every day | missing Panini stickers of `data/stickers/panini.csv` (§5f). Daily; runs only when named in `JOB` |
+| `stickers` | `stickers` | **ebay.at 9831** and **ebay.it 141755** (located in Italy), 24 searches each, all offers online every day | missing Panini stickers of `data/stickers/panini.csv` (§5f). Daily; runs only when named in `JOB` |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
   scanner drops the saved state of jobs that are no longer in the config.
@@ -310,8 +310,12 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 (for example 345 stickers for Italia 90) have other numbers: the name check catches them only when a name is in the title.
 - Every run reads all offers (no cutoff), so lower prices are seen; `sent_items.json` keeps offers out that were e-mailed, as long as they are online.
 - The filter `buyingOptions` asks for auctions too. **The other eBay jobs do not send it; eBay may then leave out pure auctions** (not verified).
-- **Not verified, check the first run's log:** the filters, the shipping header `X-EBAY-C-ENDUSERCTX`, `itemGroupType` / `itemGroupHref` for offers with
-  variations, category 141755 on `EBAY_IT`, the description call.
+- First real run 24 Dec 2026: 14,501 offers, 604 matches, no error: categories, filters and description call work. The owner found 4 wrong ones from the
+  "France 84" and "Euro 84" searches. Now Euro / EM / Europei must stand at the year, another tournament's year leaves the offer out, card brands and
+  autographs are excluded, titles with only a number have their own section, `max_pages` is 50 (one search had 5,670 offers).
+- Box "Only this seller" (owner, 24 Dec 2026; `sticker_seller.py`, env `SELLER`): both sites, all categories, any location, everything the owner misses,
+  over the limit = marked; no state is saved. Offers of other sellers are dropped even if eBay ignores the filter. A shop name can differ from the eBay name.
+- **Not verified:** the filter `sellers:{name}`, the shipping header `X-EBAY-C-ENDUSERCTX`, `itemGroupType` / `itemGroupHref` for offers with variations.
 - Not found: titles without "Panini", without an album name + year, cities / stadiums / team photos without a number.
 
 ---
@@ -335,7 +339,7 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 | `data/sent_items.json` | e-mailed item IDs per job (bot state) |
 | `docs/index.html` + `docs/data/{runs,health,catalogue}.json` | dashboard + bot state |
 | `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml`, `scan_olympic.yml`, `scan_football.yml`, `scan_wwf.yml` | (only romania of these is scheduled, the others on request with their old times commented out) one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); checkout with `ref`, so a run that waited has the newest state files; commits only `data/sent_items.json` and `docs/data/` |
-| `.github/workflows/scan_wwf_delcampe.yml` | job `wwf_delcampe`: on request, checkbox `send_again`; takes about 5 minutes; no eBay secrets |
+| `.github/workflows/scan_wwf_delcampe.yml` | job `wwf_delcampe`: on request, checkbox `send_again` (also in `scan_stickers.yml`); takes about 5 minutes; no eBay secrets |
 | `.github/workflows/scan_stickers.yml` | job `stickers`: daily 09:40 Vienna, same pattern as `scan_romania.yml` |
 | `.github/workflows/tests.yml` | pytest on push |
 
@@ -373,12 +377,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 713 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 764 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026; 90 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026; 131 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

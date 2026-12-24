@@ -186,6 +186,12 @@ Every day on ebay.at and ebay.it (there only offers located in Italy). The list 
 
 - The title must say "Panini" and one album (`Mexico 86`, `WM 1986`, `World Cup 86`, ...). The number decides; a name, country or "badge" in the
   title must fit it. No number: found by the name, or by badge + country, "check it".
+- "France 84" alone is not Euro 84: the title must say Euro / EM / Europei. A title with the year of another tournament or season is left out.
+- Only a number in the title, no name, country or "badge": section "check the photo", after the sure ones.
+- **Everything again** (also offers e-mailed before): tick the box at Run workflow.
+- **Only one seller:** at Run workflow type the eBay name or paste the shop link (ebay.at or ebay.it) in "Only this seller". One e-mail with every sticker
+  you miss from this seller, also offers e-mailed before; those over your limit are marked. The daily run is not changed by it.
+- The log lists up to 40 titles of each unclear reason, to see whether good offers are missed.
 - Left out: "choose your sticker" offers, recovered / glued stickers and those without back, albums, packets, reprints, other brands.
 - The title does not say that the back is still there: shown as **BACK UNCLEAR**.
 - Lots without numbers in the title: the job looks for them in the description. Not clear: section "check the photo". No quantity either: left out.
