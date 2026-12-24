@@ -79,6 +79,17 @@ def get_description(token: str, item_id: str, cfg: dict, session=None) -> str:
     return f"{data.get('shortDescription') or ''} \n {data.get('description') or ''}"
 
 
+def get_seller(token: str, number: str, cfg: dict, session=None) -> str:
+    """The eBay name of the seller of an offer (its number in the link). An offer with choices is a group of items."""
+    s = session or requests.Session()
+    try:
+        data = _get(s, {"legacy_item_id": number}, _headers(token, cfg), url=ITEM_URL + "get_item_by_legacy_id").json() or {}
+    except EbayError:
+        data = _get(s, {"item_group_id": number}, _headers(token, cfg), url=ITEM_URL + "get_items_by_item_group").json() or {}
+        data = (data.get("items") or [{}])[0]
+    return (data.get("seller") or {}).get("username") or ""
+
+
 def search_new(token: str, query: str, category: str, cfg: dict, cutoff=None, session=None,
                job: str = "") -> tuple:
     """Listings in `category` (with keywords `query`; "" = the whole category), newest first,

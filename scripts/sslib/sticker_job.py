@@ -11,7 +11,7 @@ Numbers of a lot that are not in the title are looked for in the description. Sh
 from collections import Counter
 
 from .core import ROOT, load_json, log
-from .ebay_api import EbayError, get_description, search_new
+from .ebay_api import EbayError, get_description, get_seller, search_new
 from .scanner import buying_label, item_price
 from .stickers import Rules, load_stickers, numbers_in_description, read_title
 
@@ -38,6 +38,9 @@ class Ebay:
             raise EbayError(self.token_error)
         cfg = dict(self._site(site), max_pages=job["max_pages"])
         return search_new(self.token, query, site["category_ids"], cfg, None, self.session, f"{job['name']} {site['label']}")
+
+    def seller(self, number: str, site: dict) -> str:
+        return get_seller(self.token, number, self._site(site), self.session)
 
     def description(self, item_id: str, site: dict) -> str:
         return get_description(self.token, item_id, self._site(site), self.session)
