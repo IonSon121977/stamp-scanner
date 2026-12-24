@@ -396,6 +396,14 @@
       "imperf_words": ["imperf*", "unperforated", "ungezähnt*", "ungez.", "ungez", "geschnitten*", "non dentelé*", "non dentele*", "non-dentelé*", "ND", "non dentellat*", "sin dentar", "no dentad*", "ongetand*", "nd."],
       "sheet_words": ["Feuille", "Feuilles", "Foglio", "Fogli", "Foglietto", "Foglietti", "Minifoglio", "Minifogli", "Hojita*", "Hoja", "Hojas", "Vel", "Velletje*", "Blokje*", "Mini-sheet*", "Mini sheet*", "M/S", "MS", "M/Sheet*", "SS", "S/Sheet*", "KL", "KLB", "Klein*", "Strip of 8", "Gutter*"],
       "block_words": ["BF", "Bloc*", "Blocco", "Blocchi", "Bloque*", "Blok*", "HB", "Souvenir*", "Block*", "Blk*", "Foglietto", "SS", "S/S", "M/S", "Mini sheet*", "Minisheet*"]
+    },
+    {
+      "name": "stickers",
+      "label": "Panini stickers",
+      "type": "stickers",
+      "list": "data/stickers/panini.csv",
+      "rules": "config/stickers.json",
+      "max_pages": 25
     }
   ]
 }
