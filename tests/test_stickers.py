@@ -10,7 +10,7 @@ import scan
 from conftest import FIXED_STICKERS, ROOT, price_readable
 from sslib import state
 from sslib.ebay_api import EbayError, get_description, search_new
-from sslib.sticker_job import CHECK, Ebay, match, shipping_text, stickers_job
+from sslib.sticker_job import CHECK, ONLY_NUMBER, Ebay, match, shipping_text, stickers_job
 from sslib.stickers import Rules, load_stickers, numbers_in_description, read_title
 
 RULES = json.loads((ROOT / "config" / "stickers.json").read_text(encoding="utf-8"))
@@ -44,6 +44,12 @@ def albums(tmp_path):
     ("Panini Mexico 86 1 figurine n. 84", "Mexico 86", 84, "number only"),
     ("Panini Lotto Mexico 86 n. 84 Maradona", "Mexico 86", 84, "number and name"),
     ("Panini Italia 90 14 Napoli", "Italia 90", 14, "number and name"), ("Panini Italia 90 De Napoli", "Italia 90", 50, "name, no number"),
+    ("Panini Mexico 86 n. 12 World Cup 1970", "Mexico 86", 12, "number only"), ("Panini Mexico FIFA World Cup 86 n. 84", "Mexico 86", 84, "number only"),
+    ("Panini Italia 90 WM 1990 n. 128 Maradona 1986", "Italia 90", 128, "number and name"),
+    ("PANINI Sticker EM 1984 France Euro 84 - #36 Frankreich Badge/Wappen", "Euro 84", 36, "number and country"),             # real, as the next two
+    ("Panini Fußball UEFA EM 1984 / Sammelsticker Michel Platini Frankreich #48 ungekle", "Euro 84", 48, "number and name"),
+    ("Sticker 1984 Euro EM 84 Panini ungeklebt Nr. 25 Paris", "Euro 84", 25, "number"),
+    ("Panini EM Frankreich 1984 Nr. 48", "Euro 84", 48, "number only"),
     ("Panini Mexico 86 n. 36 team badge Italy", "Mexico 86", 36, "number and country"),
     ("Panini WM 86 Maradona 10 Argentinien", "Mexico 86", 84, "name, no number"),
     ("Panini Mexico 86 Carlos Aguilera", "Mexico 86", 323, "name, no number"),
@@ -70,6 +76,22 @@ def test_one_sticker(albums, title, album, number, how):
     ("Panini WM 86 Nr. 84 geklebt", "removed"),
     ("Panini calciatori 1990 91 n. 84", "not one of the albums"),
     ("Panini calciatori n. 84 Mexico", "not one of the albums"),
+    ("PANINI FIFA FRANCE COMAN 84 MINT", "not one of the albums"),
+    ("Panini France 84 n. 23", "not one of the albums"), ("Panini France 1984 n. 23", "not one of the albums"),
+    ("Panini Mexico 86 n. 84 2022/23", "another year"), ("Panini 2006 Italia 90 n. 100", "another year"),
+    ("PANINI DONRUSS ELITE FIFA 2022/23 FRANCE COMAN 84 MINT", "album, packet"),                                                # real
+    ("Panini Euro 2012 Italia 90 n. 100", "another year"), ("Panini Euro 96 Italia 90 n. 100", "another year"),
+    ("Panini World Cup 1978 Mexico 86 n. 84", "another year"), ("Panini WM 06 Mexiko 86 n. 84", "another year"),
+    ("Panini France 98 - Italia 90 n. 128 Maradona", "another year"), ("Panini USA 94 Italia 90 n. 100", "another year"),
+    ("FIGURINA CALCIATORI PANINI EURO 88 - NUOVA/NEW - N.017 - FRANCE 1984", "not one of the albums"),                                    # real
+    ("Figurina sticker Panini EURO 2012 Tournament #25. 1984 - France (Francia)", "not one of the albums"),                              # real
+    ("Panini Euro 88 n. 23 Euro 1984 France", "another year"), ("Panini Euro 1984 n. 23 WM 1998", "another year"),
+    ("Panini Euro 88 n. 17 Euro 84", "another year"),
+    ("Panini Euro 84/85 n. 96", "not one of the albums"), ("Panini EM 2024 84 Mbappe", "not one of the albums"), ("Panini Euro #84 France", "not one of the albums"),
+    ("Panini UEFA 84 n. 96", "not one of the albums"), ("Panini FIFA 90 n. 100", "not one of the albums"), ("Panini Europa League 84 n. 96", "not one of the albums"),
+    ("ANDREAS BREHME ORIGINAL AUTOGRAMM PANINI EM 1984 Euro 84 #144 KAISERSLAUTERN", "album, packet"),                         # real, as the next four
+    ("PANINI FOOT 84 - AU CHOIX - Images Originales - Collection", "choose"), ("PANINI KARTE OLYMPISCHE SPIELE VON PARIS 2024 Nr. 84", "album, packet"),
+    ("N°254 USSR SSSR CCCP RECOVERY PANINI FRANCE EURO 84 FOOTBALL 1984", "removed"), ("PANINI 1984/85 FIGURINA CON VELINA ** LAUDRUP ** N. 165", "not one of"),
     ("Panini WM 86 + WM 90 Maradona", "more than one album"),
     ("Panini Mexico 86 n. 84 Rossi", "do not fit"),
     ("Panini Mexico 86 n. 84 Belgien", "do not fit"),
@@ -162,6 +184,21 @@ def test_numbers_from_the_description(albums):
     assert not asked                                                      # can never be cheap enough: no call to eBay
 
 
+def test_only_a_number_is_a_section_of_its_own(albums):
+    section, place, lines = match("Panini Italia 90 n. 100 nuova", 2, albums, RULES, WORDS)
+    assert (section, place) == (ONLY_NUMBER, 100) and lines[0] == "Italia 90 · no. 100 · Jimmy Banks · USA · max 2.50 €"
+    assert match("Panini Italia 90 n. 100 USA", 2, albums, RULES, WORDS)[0] == "Italia 90"
+
+
+def test_send_again():
+    offers = {"EBAY_AT": [offer(1, "Panini Mexico 86 n. 85", 3)]}
+    assert len(run(Site(offers))[1]) == 1 and run(Site(offers))[1] == []
+    [(_, html)] = run(Site(offers), SEND_AGAIN="1")[1]
+    assert "itm/1'" in html and "Everything again" in html
+    wf = (ROOT / ".github" / "workflows" / "scan_stickers.yml").read_text(encoding="utf-8")
+    assert "SEND_AGAIN:         ${{ inputs.send_again && '1' || '0' }}" in wf and "default: false" in wf
+
+
 def test_shipping():
     def text(value): return shipping_text({"shippingOptions": [{"shippingCost": {"value": value, "currency": "EUR"}}]})
     assert (text("5.0"), text("0.00"), shipping_text({})) == ("shipping 5.00 EUR", "free shipping", "shipping: see the offer")
@@ -216,7 +253,7 @@ def run(site, now=NOW, **env):
 def test_a_whole_run_searches_both_sites_and_sends_one_email():
     both = offer(1, "Panini Mexico 86 n. 84 Maradona", 6)
     site = Site({"EBAY_AT": [both, offer(2, "Panini Mexico 86 n. 85", 3.5), offer(5, "Panini Mexico 86 n. 85 a", 1, itemGroupHref="x")],
-                 "EBAY_IT": [both, offer(3, "Panini Euro 84 n. 96 con velina", 4, itemLocation={"country": "IT"},
+                 "EBAY_IT": [both, offer(3, "Panini Euro 84 n. 96 Verheyen con velina", 4, itemLocation={"country": "IT"},
                                          shippingOptions=[{"shippingCost": {"value": "7.00", "currency": "EUR"}}]),
                              offer(4, "Panini Euro 84 n. 36 auction", 1, buyingOptions=["AUCTION"], currentBidPrice={"value": "10.5", "currency": "EUR"})]})
     code, [(subject, html)] = run(site)
@@ -262,6 +299,13 @@ def test_the_number_of_descriptions_is_limited(albums, tmp_path):
     job = {"name": "stickers", "type": "stickers", "list": str(tmp_path / "s.csv"), "rules": str(tmp_path / "r.json"), "max_pages": 2}
     got = stickers_job(job, {"marketplace": "EBAY_AT", "page_limit": 200, "max_pages": 1}, {}, Ebay("T", None, {"page_limit": 200}, site))
     assert len([c for c in site.calls if "/item/" in c[0]]) == 1 and len(got["matches"]) == 1
+
+
+def test_titles_that_may_be_good_are_in_the_log(caplog):
+    caplog.set_level("INFO")
+    run(Site({"EBAY_AT": [offer(i, f"Panini Mexico 86 original {'abcdefgh'[i % 8] * (i + 2)}", 1) for i in range(45)] + [offer(99, "Panini Mexico 86 n. 120", 1)]}))
+    lines = [r.message for r in caplog.records if "no number or name: Panini" in r.message]
+    assert len(lines) == 40 and not any("n. 120" in r.message for r in caplog.records)
 
 
 def test_errors_are_shown_and_the_rest_is_still_sent(tmp_path):

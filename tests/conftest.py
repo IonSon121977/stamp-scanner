@@ -30,9 +30,9 @@ FIXED_LISTS = {
     "wwf_delcampe": "yes;Sierra Leone;1983;713-716;;Chimpanzee;set;4;;12.00;WWF list;;\n"}
 
 FIXED_STICKERS = "wanted;album;number;type;team;name;important;max_price\n" + "".join(f"{row}\n" for row in (
-    "yes;Euro 84;36;Badge;France;Badge (gold);;", "yes;Euro 84;48;Player;France;Michel Platini;yes;", "no;Euro 84;65;Player;Denmark;Morten Olsen;;",
+    "yes;Euro 84;17;Poster;;Poster Final;;", "yes;Euro 84;23;Stadium;;Stade Velodrome;;", "yes;Euro 84;25;Stadium;;Parc des Princes;;", "yes;Euro 84;36;Badge;France;Badge (gold);;", "yes;Euro 84;48;Player;France;Michel Platini;yes;", "no;Euro 84;65;Player;Denmark;Morten Olsen;;",
     "no;Euro 84;75;Player;Denmark;Jesper Olsen;;", "yes;Euro 84;96;Player;Belgium;Rene Verheyen;;", "yes;Euro 84;114;Player;Yugoslavia;Miodrag Jesic;;",
-    "yes;Mexico 86;36;Badge;Italy;Badge (shiny);;", "yes;Mexico 86;50;Player;Italy;Paolo Rossi;yes;", "yes;Mexico 86;84;Player;Argentina;Diego Armando Maradona;yes;",
+    "no;Mexico 86;12;Past World Cup;;World Cup 1970;;", "yes;Mexico 86;36;Badge;Italy;Badge (shiny);;", "yes;Mexico 86;50;Player;Italy;Paolo Rossi;yes;", "yes;Mexico 86;84;Player;Argentina;Diego Armando Maradona;yes;",
     "yes;Mexico 86;85;Player;Argentina;Jorge Luis Burruchaga;;", "no;Mexico 86;86;Player;Argentina;Claudio Daniel Borghi;;", "yes;Mexico 86;94;Players (2);South Korea;Chung Jong Soo / Kim Pyung Suk;;",
     "yes;Mexico 86;110;Badge;Mexico;Badge (shiny);;", "no;Mexico 86;120;Player;Mexico;Miguel España;;", "no;Mexico 86;129;Team photo;Belgium;Team photo;;",
     "no;Mexico 86;240;Player;Brazil;Carlos;;", "yes;Mexico 86;274;Badge;Northern Ireland;Badge (shiny);;", "yes;Mexico 86;306;Player;West Germany;Rudi Völler;yes;4,50",
