@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T17:21:19+00:00",
+  "updated": "2026-12-24T17:27:22+00:00",
   "scopes": {
     "romania": [],
     "motifs": [],
@@ -8,7 +8,8 @@
     "olympic": [],
     "football": [],
     "wwf_delcampe": [],
-    "wwf": []
+    "wwf": [],
+    "stickers": []
   },
   "streak": {},
   "alerted": {},
