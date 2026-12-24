@@ -10,8 +10,8 @@
       "host": "France",
       "single_max_eur": 4.99,
       "lot_max_eur": 4.0,
-      "names": ["Euro", "EM", "EC", "EK", "Europa", "Europei", "Europeo", "Europeans", "European Championship", "Europameisterschaft", "UEFA", "France", "Frankreich", "Francia"],
-      "queries": ["panini Euro (84, 1984)", "panini EM (84, 1984)", "panini Europa (84, 1984)", "panini Europei (84, 1984)", "panini Europameisterschaft (84, 1984)", "panini France (84, 1984)", "panini Frankreich (84, 1984)", "panini Francia (84, 1984)", "panini (Euro84, EM84, Europei84)"]
+      "names": ["Euro", "EM", "EC", "EK", "Europa", "Europei", "Europeo", "Europeans", "European Championship", "Europameisterschaft"],
+      "queries": ["panini Euro (84, 1984)", "panini EM (84, 1984)", "panini Europa (84, 1984)", "panini Europei (84, 1984)", "panini Europameisterschaft (84, 1984)", "panini (Euro84, EM84, Europei84)"]
     },
     "Mexico 86": {
       "year": 1986,
@@ -19,7 +19,7 @@
       "host": "Mexico",
       "single_max_eur": 3.0,
       "lot_max_eur": 2.5,
-      "names": ["Mexico", "Mexiko", "Messico", "Mexique", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo", "FIFA"],
+      "names": ["Mexico", "Mexiko", "Messico", "Mexique", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo"],
       "queries": ["panini Mexico (86, 1986)", "panini Mexiko (86, 1986)", "panini Messico (86, 1986)", "panini WM (86, 1986)", "panini World Cup (86, 1986)", "panini Weltmeisterschaft (86, 1986)", "panini Mondiali (86, 1986)", "panini Mondiale (86, 1986)", "panini (Mexico86, Mexiko86, WM86, Messico86)"]
     },
     "Italia 90": {
@@ -28,7 +28,7 @@
       "host": "Italy",
       "single_max_eur": 2.5,
       "lot_max_eur": 2.5,
-      "names": ["Italia", "Italien", "Italy", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo", "FIFA"],
+      "names": ["Italia", "Italien", "Italy", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo"],
       "queries": ["panini Italia (90, 1990)", "panini Italien (90, 1990)", "panini Italy (90, 1990)", "panini WM (90, 1990)", "panini World Cup (90, 1990)", "panini Weltmeisterschaft (90, 1990)", "panini Mondiali (90, 1990)", "panini Mondiale (90, 1990)", "panini (Italia90, Italien90, WM90)"]
     }
   },
@@ -36,11 +36,12 @@
   "important_max_eur": 7.0,
   "unknown_lot_max_eur": 1.5,
   "max_descriptions": 300,
-  "unused_words": ["con velina", "con veline", "velina originale", "veline originali", "new velina", "velina new", "with velina", "velina", "veline", "with back*", "original back*", "mit Rücken*", "mit Rückseite*", "mit original Rück*", "mit originaler Rück*", "mit Rückpapier", "nuova", "nuove", "nuovo", "nuovi", "new", "neu", "neue", "neuwertig", "ungeklebt*", "nicht geklebt*", "unverklebt*", "nie geklebt*", "unbenutzt*", "unused", "unstuck", "unglued", "not stuck", "never stuck", "not glued", "never glued", "non incollat*", "mai incollat*", "mai attaccat*", "non attaccat*", "non recuperat*", "mint"],
-  "removed_words": ["rec", "recup", "recuper*", "recovered", "removed", "remove", "rimoss*", "staccat*", "ricostruit*", "geklebt*", "verklebt*", "eingeklebt*", "abgelöst*", "incollat*", "attaccat*", "glued", "stuck", "usata", "usate", "used", "gebraucht*", "aus Album", "from album", "da album", "dall'album"],
+  "log_titles_of": ["no number or name", "number and name do not fit", "another year"],
+  "unused_words": ["con velina", "con veline", "velina originale", "veline originali", "new velina", "velina new", "with velina", "velina", "veline", "with back*", "original back*", "mit Rücken*", "mit Rückseite*", "mit original Rück*", "mit originaler Rück*", "mit Rückpapier", "nuova", "nuove", "nuovo", "nuovi", "new", "neu", "neue", "neuwertig", "ungeklebt*", "ungekle", "nicht geklebt*", "unverklebt*", "nie geklebt*", "unbenutzt*", "unused", "unstuck", "unglued", "not stuck", "never stuck", "not glued", "never glued", "non incollat*", "mai incollat*", "mai attaccat*", "non attaccat*", "non recuperat*", "mint"],
+  "removed_words": ["rec", "recup", "recuper*", "recovered", "recovery", "removed", "remove", "rimoss*", "staccat*", "ricostruit*", "geklebt*", "verklebt*", "eingeklebt*", "abgelöst*", "incollat*", "attaccat*", "glued", "stuck", "usata", "usate", "used", "gebraucht*", "aus Album", "from album", "da album", "dall'album"],
   "no_back_words": ["senza velina", "senza veline", "no velina", "without velina", "senza retro", "ohne Rück*", "ohne original Rück*", "without back*", "no back*"],
   "choose_words": ["scegli*", "a scelta", "scelta", "seleziona*", "auswahl*", "auswähl*", "aussuch*", "wählen", "wähle", "zum Auswählen", "pick", "choose", "choice", "select", "selection", "au choix", "elige", "mancolista", "Mancoliste", "drop down", "dropdown", "multi listing", "multi-listing"],
-  "exclude_words": ["Leeralbum", "album vuoto", "empty album", "album completo", "album complete", "complete album", "completo", "komplett*", "Komplettset", "full set", "complete set", "Komplettalbum", "bustina", "bustine", "Tüte*", "packet*", "packs", "pack", "box", "Display*", "Reprint*", "ristampa*", "Nachdruck*", "Repro*", "replica*", "copia", "facsimile", "fac simile", "Fake", "digital*", "Flash", "Topps", "Buitoni", "Vallardi", "Orbis", "Merlin", "Bergmann", "Americana", "Euroflash", "World Cup Story", "Supersport", "Super Sport", "Tschutti*", "Schlüsselanhänger", "Magnet*", "T-Shirt", "Poster A3", "Postkarte*", "Cartolina", "Cartoline"],
+  "exclude_words": ["Leeralbum", "album vuoto", "empty album", "album completo", "album complete", "complete album", "completo", "komplett*", "Komplettset", "full set", "complete set", "Komplettalbum", "bustina", "bustine", "Tüte*", "packet*", "packs", "pack", "box", "Display*", "Reprint*", "ristampa*", "Nachdruck*", "Repro*", "replica*", "copia", "facsimile", "fac simile", "Fake", "digital*", "Flash", "Topps", "Buitoni", "Vallardi", "Orbis", "Merlin", "Bergmann", "Americana", "Euroflash", "World Cup Story", "Donruss", "Autogram*", "Autograph*", "Autograf*", "signed", "signiert", "Panini Foot", "Olympische Spiele", "Olympic Games", "Olimpiadi", "Prizm", "Adrenalyn*", "Mosaic", "Chronicles", "Obsidian", "Immaculate", "National Treasures", "Flawless", "Optic", "Contenders", "Impeccable", "FIFA 365", "Trading Card*", "campionato italiano", "Serie A", "Serie B", "Serie C", "Bundesliga", "Championnat", "Division 1", "Ligue 1", "Premier League", "Supersport", "Super Sport", "Tschutti*", "Schlüsselanhänger", "Magnet*", "T-Shirt", "Poster A3", "Postkarte*", "Cartolina", "Cartoline"],
   "lot_words": ["lot", "lots", "lotto", "lotti", "los", "stock", "Konvolut*", "Sammlung*", "Set", "Sets", "bundle*", "job lot", "joblot", "blocco", "Paket", "Posten"],
   "badge_words": ["Wappen", "scudetto", "scudetti", "badge", "badges", "crest", "stemma", "stemmi", "Logo", "coat of arms", "Écusson"],
   "team_words": ["Mannschaft*", "squadra", "Team", "Teambild", "Teamfoto", "Mannschaftsbild"],

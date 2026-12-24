@@ -403,7 +403,7 @@
       "type": "stickers",
       "list": "data/stickers/panini.csv",
       "rules": "config/stickers.json",
-      "max_pages": 25
+      "max_pages": 50
     }
   ]
 }
