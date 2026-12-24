@@ -31,7 +31,13 @@ _FILL = r"(?:(?:verschiedene\w*|versch\.?|different|diverse|diversi|differenti|c
 _QUANTITY = re.compile(rf"(?<!\d)(\d{{1,3}})\s*(?:x\s*)?{_FILL}(?:stickers|stickern|figurine|figus|sammelbilder|bilder|stk|pezzi|pz|pcs|pieces|scudetti|badges)"
                        r"(?![a-z])|(?<![\da-z])(\d{1,2})\s?x(?![a-z])|(?<![a-z])x\s?(\d{1,3})(?!\d)")
 _LOT_OF = r"\s*(?:di|da|of|von|mit|aus|with|con|de|x)?\s*(?:circa|ca\.?|oltre|uber|over)?\s*(\d{1,3})(?!\d)(?!\s*[,;+&/\-]\s*\d)"
-_NOISE = re.compile(r"(?<![a-z])(?:psa|sgc|bgs|cgc)\s*\d+(?:[.,]5)?|\d+[.,]\d\d?\s?(?:€|eur\w*)|(?<!\d)(?:19|20)\d\d(?!\d)|\(\s*#\s*\d+\s*\)")
+_BETWEEN = "di|del|de|of|the|fifa|uefa|world|cup|calcio|football|fussball|soccer|campionato|campionati|mondo|mondiali|europei"
+_CUP = r"(?:euro|em|europei|europameisterschaft|wm|wc|world cup|weltmeisterschaft|mondiali|mondiale|fifa|uefa)"
+_OTHER_CUP = re.compile(rf"(?<![a-z]){_CUP}\W{{0,3}}((?:19|20)\d\d)(?!\d)|"                     # "Euro 2012", "WM 1978", "Euro 88", "USA 94"
+                        r"(?<![a-z])(?:(?:euro|em|europei)\W{0,2}(?:80|88|92|96|00|04|08|12|16|20|24)|(?:wm|world cup|mondiali)\W{0,2}(?:70|74|78|82|94|98|02|06|10|14|18|22|26)|"
+                        r"usa\W{0,2}94|(?:france|frankreich|francia)\W{0,2}98)(?!\d)")
+_OTHER_YEAR = re.compile(r"(?<!\d)((?:19|20)\d\d)(?!\d)|(?<!\d)\d\d\s?/\s?\d\d(?!\d)")       # "2006", "22/23"
+_NOISE = re.compile(r"(?<![a-z])(?:psa|sgc|bgs|cgc)\s*\d+(?:[.,]5)?|\d+[.,]\d\d?\s?(?:€|eur\w*)|(?<!\d)(?:19|20)\d\d(?:\s?[/\-]\s?\d\d)?(?!\d)|\(\s*#\s*\d+\s*\)")
 
 
 @dataclass(frozen=True)
@@ -120,11 +126,16 @@ class Rules:
         self.lot_of = re.compile(f"(?:{self.lot.pattern}){_LOT_OF}")
         self.teams = {t: word_re([plain(w) for w in names]) for t, names in cfg["teams"].items()}
         self.sizes = {a: c["size"] for a, c in cfg["albums"].items()}      # a deleted row does not change them
+        self.tournament, self.years = {}, {a: c["year"] for a, c in cfg["albums"].items()}
         self.albums, self.hosts = {}, {a: c["host"] for a, c in cfg["albums"].items()}
         for a, c in cfg["albums"].items():
             names, y = "|".join(re.escape(plain(n)) for n in c["names"]), str(c["year"])
-            between = r"(?:[\W_]+(?!(?:nr|no|n|num|numero|nummer|number|sticker|figurina)(?![a-z]))[a-z]+){0,3}?"
-            self.albums[a] = (re.compile(rf"(?<![a-z])(?:{names}){between}[^a-z0-9#]*(?:{y[:2]})?{y[2:]}(?!\d)"),
+            host = "|".join(re.escape(plain(t)) for t in cfg["teams"][c["host"]])
+            between = rf"(?:[\W_]+(?:{_BETWEEN}|{names}|{host})(?![a-z])){{0,3}}?"             # never a player: "France Coman 84"
+            after = int(y[2:]) + 1                               # "84/85" is a season
+            sure = "|".join(re.escape(plain(n)) for n in c["names"] if plain(n) not in {plain(t) for t in cfg["teams"][c["host"]]})
+            self.tournament[a] = re.compile(rf"(?<![a-z])(?:{sure}){between}[^a-z0-9#]*(?:{y[:2]})?{y[2:]}(?!\d|/{after})")
+            self.albums[a] = (re.compile(rf"(?<![a-z])(?:{names}){between}[^a-z0-9#]*(?:{y[:2]})?{y[2:]}(?!\d|/{after})"),
                               re.compile(rf"(?<!\d)(?:{y}|'{y[2:]})\W+(?:{names})(?![a-z])"))
 
     def album_of(self, text: str) -> tuple:
@@ -134,6 +145,12 @@ class Rules:
             for r in self.albums[a]:
                 text = r.sub(" ; ", text)
         return found, text
+
+    def other_year(self, text: str, album: str) -> bool:
+        """Is the title about another tournament? "Euro 88 ... France 1984" always is. "Italia 90" may also be sticker 90 of
+        Italy: any other year counts then. "WM 90" is sure ("WM 90 Romario, Weltfussballer 1994")."""
+        def other(rx): return any(m[1] != str(self.years[album]) for m in rx.finditer(text))
+        return other(_OTHER_CUP) or not self.tournament[album].search(text) and other(_OTHER_YEAR)
 
     def teams_in(self, text: str, album: str) -> list:
         """Countries in the title. The host is mostly there because of the name of the album: used only when alone."""
@@ -182,6 +199,14 @@ def quantity_in(text: str, rules: Rules) -> tuple:
 
 
 def read_title(title: str, albums: dict, rules: Rules) -> Found:
+    f = _read(title, albums, rules)
+    if f.album and rules.other_year(plain(title), f.album) \
+            and not (len(f.numbers) == 1 and albums[f.album][f.numbers[0]].type.startswith("Past")):      # "World Cup 1970" is a sticker
+        return Found(left_out="another year")
+    return f
+
+
+def _read(title: str, albums: dict, rules: Rules) -> Found:
     text = plain(title)
     if not re.search(r"(?<![a-z])panini", text):
         return Found(left_out="not Panini")

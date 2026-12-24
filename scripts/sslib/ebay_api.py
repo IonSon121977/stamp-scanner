@@ -86,7 +86,9 @@ def search_new(token: str, query: str, category: str, cfg: dict, cutoff=None, se
     Returns (items, {"total": n, "pages": p})."""
     s = session or requests.Session()
     headers = _headers(token, cfg)
-    params = {"category_ids": category, "sort": "newlyListed", "limit": cfg["page_limit"]}
+    params = {"sort": "newlyListed", "limit": cfg["page_limit"]}
+    if category:
+        params["category_ids"] = category
     if cfg.get("filter"):
         params["filter"] = cfg["filter"]
     if query:
@@ -105,7 +107,7 @@ def search_new(token: str, query: str, category: str, cfg: dict, cutoff=None, se
                 older = True
                 break
             items.append(it)
-        log.info(f"  [{job}] '{query}' in {category} page {pages}: HTTP {r.status_code}, {len(batch)} listings "
+        log.info(f"  [{job}] '{query}' in {category or 'all categories'} page {pages}: HTTP {r.status_code}, {len(batch)} listings "
                  f"(eBay total {total})")
         if older or not batch or not data.get("next"):
             break
