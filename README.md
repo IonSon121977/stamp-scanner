@@ -189,7 +189,8 @@ Every day on ebay.at and ebay.it (there only offers located in Italy). The list 
 - "France 84" alone is not Euro 84: the title must say Euro / EM / Europei. A title with the year of another tournament or season is left out.
 - Only a number in the title, no name, country or "badge": section "check the photo", after the sure ones.
 - **Everything again** (also offers e-mailed before): tick the box at Run workflow.
-- **Only one seller:** at Run workflow type the eBay name or paste the shop link (ebay.at or ebay.it) in "Only this seller". One e-mail with every sticker
+- **Only one seller:** at Run workflow paste the link of any offer of the seller (ebay.at or ebay.it) in "Only this seller".
+  The eBay name works too; the name of a shop is often not the eBay name (known shops: `shops` in `config/stickers.json`). One e-mail with every sticker
   you miss from this seller, also offers e-mailed before; those over your limit are marked. The daily run is not changed by it.
 - The log lists up to 40 titles of each unclear reason, to see whether good offers are missed.
 - Left out: "choose your sticker" offers, recovered / glued stickers and those without back, albums, packets, reprints, other brands.

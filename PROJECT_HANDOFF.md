@@ -313,9 +313,11 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 - First real run 24 Dec 2026: 14,501 offers, 604 matches, no error: categories, filters and description call work. The owner found 4 wrong ones from the
   "France 84" and "Euro 84" searches. Now Euro / EM / Europei must stand at the year, another tournament's year leaves the offer out, card brands and
   autographs are excluded, titles with only a number have their own section, `max_pages` is 50 (one search had 5,670 offers).
-- Box "Only this seller" (owner, 24 Dec 2026; `sticker_seller.py`, env `SELLER`): both sites, all categories, any location, everything the owner misses,
-  over the limit = marked; no state is saved. Offers of other sellers are dropped even if eBay ignores the filter. A shop name can differ from the eBay name.
-- **Not verified:** the filter `sellers:{name}`, the shipping header `X-EBAY-C-ENDUSERCTX`, `itemGroupType` / `itemGroupHref` for offers with variations.
+- Box "Only this seller" (owner, 24 Dec 2026; `sticker_seller.py`, env `SELLER`): both sites, one search per album (`seller_query`), all categories, any location, everything the owner misses,
+  over the limit = marked; no state is saved. The box takes the link of an offer (the
+  API tells its seller), an eBay name, or a shop in `shops`. A shop name is often not the eBay name: eBay then ignored the filter and returned everybody's
+  offers (24 Dec 2026), so one page is read first; name unknown = stop, name sure from an offer = read all and use only this seller.
+- **Not verified:** the filter `sellers:{name}` with a right name, `get_item_by_legacy_id`, the shipping header `X-EBAY-C-ENDUSERCTX`, `itemGroupType` / `itemGroupHref` for offers with variations.
 - Not found: titles without "Panini", without an album name + year, cities / stadiums / team photos without a number.
 
 ---
@@ -377,12 +379,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 764 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 772 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026; 131 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.
