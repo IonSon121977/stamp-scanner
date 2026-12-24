@@ -6,6 +6,7 @@ counts only -- never the keys, the token or a response body.
 
 import re
 import time
+from urllib.parse import quote
 
 import requests
 
@@ -13,6 +14,7 @@ from .core import log, parse_utc
 
 TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
 SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
+ITEM_URL = "https://api.ebay.com/buy/browse/v1/item/"
 SCOPE = "https://api.ebay.com/oauth/api_scope"
 RETRY_STATUS = (429, 500, 502, 503, 504)
 
@@ -48,10 +50,10 @@ def _error_code(r) -> str:
     return f" ({code})" if isinstance(code, str) and re.fullmatch(r"[a-z_]{1,40}", code) else ""
 
 
-def _get(s, params: dict, headers: dict, tries: int = 2):
+def _get(s, params: dict, headers: dict, tries: int = 2, url: str = SEARCH_URL):
     for attempt in range(1, tries + 1):
         try:
-            r = s.get(SEARCH_URL, params=params, headers=headers, timeout=30)
+            r = s.get(url, params=params, headers=headers, timeout=30)
         except requests.RequestException as e:
             if attempt == tries:
                 raise EbayError(f"search failed: {type(e).__name__}") from None
@@ -63,14 +65,30 @@ def _get(s, params: dict, headers: dict, tries: int = 2):
         time.sleep(3)
 
 
+def _headers(token: str, cfg: dict) -> dict:
+    headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": cfg["marketplace"]}
+    if cfg.get("deliver_to"):                                    # shipping cost to this country
+        headers["X-EBAY-C-ENDUSERCTX"] = f"contextualLocation=country%3D{cfg['deliver_to']}"
+    return headers
+
+
+def get_description(token: str, item_id: str, cfg: dict, session=None) -> str:
+    """The seller's description of one listing (HTML). "" when eBay does not give it."""
+    r = _get(session or requests.Session(), {}, _headers(token, cfg), url=ITEM_URL + quote(item_id, safe=""))
+    data = r.json() or {}
+    return f"{data.get('shortDescription') or ''} \n {data.get('description') or ''}"
+
+
 def search_new(token: str, query: str, category: str, cfg: dict, cutoff=None, session=None,
                job: str = "") -> tuple:
     """Listings in `category` (with keywords `query`; "" = the whole category), newest first,
     until one was created before `cutoff` (or max_pages is reached).
     Returns (items, {"total": n, "pages": p})."""
     s = session or requests.Session()
-    headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": cfg["marketplace"]}
+    headers = _headers(token, cfg)
     params = {"category_ids": category, "sort": "newlyListed", "limit": cfg["page_limit"]}
+    if cfg.get("filter"):
+        params["filter"] = cfg["filter"]
     if query:
         params["q"] = query
     items, pages, offset, total = [], 0, 0, 0
