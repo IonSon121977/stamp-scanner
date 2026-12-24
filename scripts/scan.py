@@ -1,8 +1,10 @@
-"""scan.py -- the daily run (GitHub Actions; manual runs with FORCE_RUN=1).
+"""scan.py -- one run (GitHub Actions: romania and stickers daily, the others on request with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe runs only that job (no JOB = all eBay jobs).
-For the job(s) in config/scanner.json: search ebay.at (wwf_delcampe: read delcampe.net), match new listings against the job's want
+One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe / stickers runs only that job
+(no JOB = all stamp jobs on eBay).
+For the job(s) in config/scanner.json: search ebay.at (wwf_delcampe: read delcampe.net; stickers: also ebay.it), match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
+SEND_AGAIN=1 (only wwf_delcampe): e-mail everything that matches now, also what was e-mailed before.
 """
 
 import os
@@ -18,6 +20,7 @@ from sslib.health import (drop_removed_scopes, job_issues, mark_alerted, notify_
 from sslib.html_email import matches_html  # noqa: E402
 from sslib.notify import send_email  # noqa: E402
 from sslib.scanner import scan_job  # noqa: E402
+from sslib.sticker_job import Ebay  # noqa: E402
 from sslib.state import (already_searched, cutoff_for, drop_removed_jobs, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
                          record_run, save_runs, save_sent, scheduled_run_today)
 
@@ -32,11 +35,11 @@ def should_run(now, runs: dict, cfg: dict, forced: bool, jobs=None) -> bool:
 
 
 def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: str,
-            sender) -> dict:
+            sender, again: bool = False) -> dict:
     cutoff = cutoff_for(runs, job["name"], cfg["new_listing_margin_minutes"])
     log.info(f"[{job['name']}] new listings since: {cutoff.isoformat() if cutoff else 'first run (all)'}")
     try:
-        result = scan_job(dict(job, seen=already_searched(runs, job["name"])), cfg, search, sent, cutoff)
+        result = scan_job(dict(job, seen=already_searched(runs, job["name"])), cfg, search, {} if again else sent, cutoff)
     except Exception as e:                      # keep the other jobs and the run log going
         result = {"entries": 0, "checked": 0, "matches": [], "errors": [f"{type(e).__name__}: {e}"[:200]],
                   "totals": {}, "queries": []}
@@ -49,9 +52,9 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
                 else "" if job["type"] == "delcampe" else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
                 + (f" Only listings up to {job['email_max_eur']:.2f} €." if job.get("email_max_eur") else "")
                 if job["type"] == "sets" else "Prices at or under your max price.")
-        note = result.get("note") or note
+        note = ("Everything again, also offers e-mailed before. " if again else "") + (result.get("note") or note)
         html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note,
-                            "delcampe.net" if job["type"] == "delcampe" else "ebay.at")
+                            result.get("site") or ("delcampe.net" if job["type"] == "delcampe" else "ebay.at"))
         if sender(subject, html, cfg):
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
         else:
@@ -77,7 +80,7 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     if unknown:
         log.error(f"Unknown job(s) in JOB: {', '.join(unknown)}")
         return 2
-    jobs = [j for j in cfg["jobs"] if (j["name"] in wanted_jobs if wanted_jobs else j["type"] != "delcampe")]
+    jobs = [j for j in cfg["jobs"] if (j["name"] in wanted_jobs if wanted_jobs else j["type"] not in ("delcampe", "stickers"))]
     runs = load_runs()
     if not should_run(now, runs, cfg, forced, [j["name"] for j in jobs]):
         log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
@@ -100,7 +103,9 @@ def main(now=None, env=None, session=None, sender=None) -> int:
             if token_error:
                 raise EbayError(token_error)
             return search_new(token, q, category, dict(cfg, max_pages=_pages), cutoff, session, _job)
-        res = run_job(job, cfg, session if job["type"] == "delcampe" else search, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender)
+        source = session if job["type"] == "delcampe" else Ebay(token, token_error, cfg, session) if job["type"] == "stickers" else search
+        res = run_job(job, cfg, source, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender,
+                      again=env.get("SEND_AGAIN") == "1" and job["type"] == "delcampe")
         failed |= res["status"] != "ok"
         problems += res["health"]
     if problems:
