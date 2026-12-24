@@ -262,16 +262,25 @@
       "label": "Olympic sets you do not have (Europe)",
       "runs": [
         {
+          "started": "2026-12-24T15:38:06+00:00",
+          "trigger": "schedule",
+          "status": "ok",
+          "entries": 1054,
+          "checked": 36498,
+          "matches": 20,
+          "error": "",
+          "searched": [
+            "list:6d22b850d544"
+          ]
+        },
+        {
           "started": "2026-12-23T11:15:33+00:00",
           "trigger": "manual",
           "status": "ok",
           "entries": 1060,
           "checked": 37477,
           "matches": 761,
-          "error": "",
-          "searched": [
-            "list:5166a23273c3"
-          ]
+          "error": ""
         }
       ]
     },
@@ -351,5 +360,5 @@
       ]
     }
   },
-  "updated": "2026-12-24T14:47:49+00:00"
+  "updated": "2026-12-24T15:38:06+00:00"
 }
