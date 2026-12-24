@@ -323,7 +323,24 @@
           "error": ""
         }
       ]
+    },
+    "wwf": {
+      "label": "WWF sets you do not have",
+      "runs": [
+        {
+          "started": "2026-12-24T10:49:34+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 180,
+          "checked": 9987,
+          "matches": 48,
+          "error": "",
+          "searched": [
+            "list:2d618f3cf179"
+          ]
+        }
+      ]
     }
   },
-  "updated": "2026-12-24T00:00:15+00:00"
+  "updated": "2026-12-24T10:49:34+00:00"
 }
