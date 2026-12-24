@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       seller:
-        description: 'Only this seller (eBay name or link of the shop, ebay.at or ebay.it) - empty = normal run'
+        description: 'Only this seller: link of one of the offers (ebay.at or ebay.it) - empty = normal run'
         type: string
         default: ''
 permissions:
