@@ -5,7 +5,16 @@ on:
     # scan.py runs only the first of the two that is at or after 09:00 Vienna time, once a day.
     - cron: '40 7 * * *'
     - cron: '40 8 * * *'
-  workflow_dispatch: {}          # manual run: always runs (FORCE_RUN=1)
+  workflow_dispatch:             # manual run: always runs (FORCE_RUN=1)
+    inputs:
+      send_again:
+        description: 'Send everything again, also offers already e-mailed'
+        type: boolean
+        default: false
+      seller:
+        description: 'Only this seller (eBay name or link of the shop, ebay.at or ebay.it) - empty = normal run'
+        type: string
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -32,6 +41,8 @@ jobs:
           EMAIL_FROM:         ${{ secrets.EMAIL_FROM }}
           EMAIL_PASSWORD:     ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_TO:           ${{ secrets.EMAIL_TO }}
+          SEND_AGAIN:         ${{ inputs.send_again && '1' || '0' }}
+          SELLER:             ${{ inputs.seller }}
           FORCE_RUN:          ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: python scripts/scan.py
       - name: Commit run log and sent list
