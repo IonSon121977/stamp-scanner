@@ -43,7 +43,7 @@ async function load(name, fallback) {
   const health = await load("data/health.json", {});
   const cat = await load("data/catalogue.json", {countries: []});
   document.getElementById("updated").textContent =
-    "Daily run at 09:00 Vienna time on ebay.at · last update " + fmt(runs.updated) + " (Vienna time)";
+    "Romania and Panini stickers daily (09:05 and 09:40 Vienna time), the other jobs on request · last update " + fmt(runs.updated) + " (Vienna time)";
 
   const issues = Object.values(health.scopes || {}).flat();
   if (issues.length) {
@@ -57,7 +57,7 @@ async function load(name, fallback) {
     return;
   }
   let html = "<h2>Jobs</h2><table><tr><th>Job</th><th>Last run</th><th>Status</th>" +
-    '<th class="num">Wanted sets</th><th class="num">New listings checked</th><th class="num">Matches</th></tr>';
+    '<th class="num">Wanted</th><th class="num">New listings checked</th><th class="num">Matches</th></tr>';
   for (const [, j] of jobs) {
     const r = j.runs[0] || {};
     html += `<tr><td>${esc(j.label)}</td><td>${fmt(r.started)}</td><td class="${cls(r.status)}">${esc(r.status)}</td>` +
