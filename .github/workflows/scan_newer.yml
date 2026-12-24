@@ -1,7 +1,7 @@
-name: Stamp scan - Newer (paused)
+name: Stamp scan - Newer (on request)
 on:
-  # PAUSED at the owner's request (22 Dec 2026). To start it again: remove the "# " in front of
-  # "schedule:" and of the lines under it.
+  # ON REQUEST ONLY (owner, 24 Dec 2026): start it with the "Run workflow" button. To run it every day again: remove the
+  # "# " in front of "schedule:" and of the lines under it.
   # schedule:
   #   # GitHub uses UTC. 07:50 UTC = 09:50 in summer (CEST), 08:50 UTC = 09:50 in winter (CET).
   #   # scan.py runs only the first of the two that is at or after 09:00 Vienna time, once a day.
@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # the newest state files, also when this run had to wait for another job
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'

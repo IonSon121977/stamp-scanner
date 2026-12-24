@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # the newest state files, also when this run had to wait for another job
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'

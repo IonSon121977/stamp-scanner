@@ -1,10 +1,17 @@
-name: Stamp scan - WWF on Delcampe (daily 11:20 Vienna)
+name: Stamp scan - WWF on Delcampe (on request)
 on:
-  schedule:
-    # GitHub uses UTC. 10:20 UTC = 11:20 in winter (CET), 12:20 in summer (CEST). One start a day is enough:
-    # it is after 09:00 Vienna all year, and after the eBay jobs, because reading the pages takes about 5 minutes.
-    - cron: '20 10 * * *'
-  workflow_dispatch: {}          # manual run: always runs (FORCE_RUN=1)
+  # ON REQUEST ONLY (owner, 24 Dec 2026): start it with the "Run workflow" button. To run it every day again: remove the
+  # "# " in front of "schedule:" and of the lines under it.
+  # schedule:
+  #   # GitHub uses UTC. 10:20 UTC = 11:20 in winter (CET), 12:20 in summer (CEST). One start a day is enough:
+  #   # it is after 09:00 Vienna all year, and after the eBay jobs, because reading the pages takes about 5 minutes.
+  #   - cron: '20 10 * * *'
+  workflow_dispatch:             # manual run: always runs (FORCE_RUN=1)
+    inputs:
+      send_again:
+        description: 'Send everything again, also offers already e-mailed'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -30,6 +37,7 @@ jobs:
           EMAIL_PASSWORD:     ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_TO:           ${{ secrets.EMAIL_TO }}
           FORCE_RUN:          ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          SEND_AGAIN:         ${{ inputs.send_again && '1' || '0' }}
         run: python scripts/scan.py
       - name: Commit run log and sent list
         if: always()
