@@ -1,11 +1,12 @@
 # stamp-scanner
 
-Searches **ebay.at** (and for WWF sets also **delcampe.net**) once a day and e-mails direct links to new listings. No match, no e-mail.
+Searches **ebay.at** (and for WWF sets also **delcampe.net**) and e-mails direct links to new listings. No match, no e-mail.
 Every run is shown on the dashboard (GitHub Pages). **One GitHub workflow per job**, each with its
-own e-mail, log and "Run workflow" button: Romania 09:05, Olympic 10:05, Football 10:20, WWF 10:35, WWF on Delcampe 11:20
-(Vienna, winter time; 12:20 in summer).
-**Paused since 22 Dec 2026:** Motifs, Wanted, Newer. To start one again, remove the `# ` in front of `schedule:` and the
-lines under it in `.github/workflows/scan_<job>.yml`; the button still works meanwhile.
+own e-mail, log and "Run workflow" button.
+- **Romania runs every day** at 09:05 Vienna time, **Panini stickers** at 09:40 (GitHub often starts them later).
+- **All other jobs run only on request:** Actions > the job > Run workflow. They look at everything new since their last run.
+- Start at most two at a time: one runs, one waits. GitHub cancels a waiting run when a third one is started.
+- To run one every day again, remove the `# ` in front of `schedule:` and the lines under it in `.github/workflows/scan_<job>.yml`.
 
 | job | ebay.at category | what | limit |
 |---|---|---|---|
@@ -17,6 +18,7 @@ lines under it in `.github/workflows/scan_<job>.yml`; the button still works mea
 | `football` | 260 (all stamps) | football sets worldwide you do not have (`data/football/world.csv`) | max price per set, never over 6 € |
 | `wwf` | 260 (all stamps) | WWF sets worldwide you do not have (`data/wwf/wwf.csv`) | 25 % of the list price, at least 1 €; without a price ≤ 5 € |
 | `wwf_delcampe` | not eBay: delcampe.net, W.W.F. > Unused stamps | the 3 cheapest offers for each set of the same list | the same |
+| `stickers` | ebay.at 9831 Sammelbilder & Sammelsticker, **ebay.it** 141755 Album sportivi e figurine | Panini stickers you miss: Euro 84, Mexico 86, Italia 90 (`data/stickers/panini.csv`) | see below |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
 in one search (eBay reads words in brackets, separated by commas, as "any of"); Romania also
@@ -143,19 +145,20 @@ Italy, France, Belgium, Portugal, Great Britain and the Czech Republic (2011 and
 
 ## WWF sets you do not have (job `wwf`, `data/wwf/wwf.csv`)
 
-Made from your Excel list (1983-2014), same columns as the football list. The Excel is not read again: edit the CSV.
+Made from your Excel list (1983-2014): only the sets without a mark, because T, MS and "il am" mean that you have them. Same columns as the football list. The Excel is not read again: edit the CSV.
 - Max price: **25 % of `michel_price`, at least 1 €** (also for prices under 2 €). `max_price`, if you fill it in, wins. No price: up to 5 €.
 - `michel` empty: found by country + year + "WWF" in the title, in its own section "check the set". Type in the number
   when you know it, then the match is exact. With a `?` behind it (`690-693?`) both ways are used.
-- `type`: `set`; `sheet` = mini sheet ("MS" in your Excel): the mini sheet and the normal set are both e-mailed; `block`; `single`.
+- `type`: `set`; `sheet` = mini sheet (none in the list now): the mini sheet and the normal set are both e-mailed; `block`; `single`.
 - Maximum cards, phone cards, coins and lots are left out (`exclude_words` in `config/scanner.json`).
 - You have a set now: delete the row or set `wanted` to `no`.
 - New country in the list: add how sellers write it to `config/wwf_countries.json`.
 
 ## The same WWF sets on Delcampe (job `wwf_delcampe`)
 
-Reads Delcampe's public WWF category once a day (about 40 pages, cheapest first, 5 seconds apart, about 5 minutes) and e-mails, for each set of
+Reads Delcampe's public WWF category when you start it (about 40 pages, cheapest first, 5 seconds apart, about 5 minutes) and e-mails, for each set of
 `data/wwf/wwf.csv`, the **3 cheapest offers** at or under your max price, cheapest first. After the first run only new ones.
+- **Everything again**, for example after a change of the list: tick "Send everything again, also offers already e-mailed" at Run workflow.
 - Found by the Michel number, or by country + year when the seller uses Yvert, Scott, Stanley Gibbons or no number.
   The e-mail says which. A different Michel number = left out.
 - Left out: used, hinged, first day covers, maximum cards, proofs, lots; imperforate and sheets unless your list has them.
@@ -166,6 +169,28 @@ Reads Delcampe's public WWF category once a day (about 40 pages, cheapest first,
 - Prices are converted to euros with the European Central Bank's rate of the day: a cent or two off. Shipping is not included. For an auction it is the price now.
 - If Delcampe blocks the job, it stops at once and the run is marked as an error. It never tries to get around a block.
 - Number of offers per set: `per_set` in `config/scanner.json`.
+
+## Panini stickers (job `stickers`, `data/stickers/panini.csv`)
+
+Every day on ebay.at and ebay.it (there only offers located in Italy). The list has all 1,133 stickers of the three albums.
+- **You got a sticker:** set `wanted` to `no`. `important` = `yes`: the higher limit for players. `max_price`: your own limit for this
+  sticker, wins over everything. Leave the other columns as they are: names and the stickers you have are used to read the titles.
+
+| max price per sticker | Euro 84 | Mexico 86 | Italia 90 |
+|---|---|---|---|
+| normal | under 5 € | 3 € | 2.50 € |
+| `important` player | 7 € | 7 € | 7 € |
+| badge | 10 € | 10 € | 10 € |
+| lot, numbers known: price / stickers **you miss** | 4 € | 2.50 € | 2.50 € |
+| lot, numbers not known: price / quantity in the title | 1.50 € | 1.50 € | 1.50 € |
+
+- The title must say "Panini" and one album (`Mexico 86`, `WM 1986`, `World Cup 86`, ...). The number decides; a name, country or "badge" in the
+  title must fit it. No number: found by the name, or by badge + country, "check it".
+- Left out: "choose your sticker" offers, recovered / glued stickers and those without back, albums, packets, reprints, other brands.
+- The title does not say that the back is still there: shown as **BACK UNCLEAR**.
+- Lots without numbers in the title: the job looks for them in the description. Not clear: section "check the photo". No quantity either: left out.
+- Shipping is shown (from Italy: to Austria), not counted. For an auction the price is the one now. Each offer is sent once.
+- Words, limits, searches and sites: `config/stickers.json`. To see offers from other countries on ebay.it too: remove `"located_in": "IT"`.
 
 ## Your collection (`data/collection/my_collection.csv`)
 
@@ -208,12 +233,13 @@ Rows without a Michel number are skipped (the importer prints them).
 
 | path | what |
 |---|---|
-| `scripts/scan.py` | daily run |
+| `scripts/scan.py` | one run |
 | `scripts/import_wantlist.py` | Excel → want-list CSV |
 | `scripts/sslib/` | library, one module per concern (max 400 lines, enforced by a test) |
 | `config/scanner.json` | marketplace, words, theme rules, jobs (categories, limits, max price) |
 | `data/wantlist/*.csv` | want lists |
 | `data/collection/my_collection.csv` | what you have |
+| `data/stickers/panini.csv`, `config/stickers.json` | Panini stickers: list and rules |
 | `data/sent_items.json` | eBay item IDs already e-mailed (kept 120 days) |
 | `docs/index.html`, `docs/data/runs.json`, `docs/data/health.json` | dashboard, run log, problems |
 
