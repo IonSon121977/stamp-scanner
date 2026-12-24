@@ -7,6 +7,7 @@
     "Euro 84": {
       "year": 1984,
       "size": 258,
+      "seller_query": "panini (84, 1984, Euro84, EM84, Europei84)",
       "host": "France",
       "single_max_eur": 4.99,
       "lot_max_eur": 4.0,
@@ -16,6 +17,7 @@
     "Mexico 86": {
       "year": 1986,
       "size": 427,
+      "seller_query": "panini (86, 1986, Mexico86, Mexiko86, WM86, Messico86)",
       "host": "Mexico",
       "single_max_eur": 3.0,
       "lot_max_eur": 2.5,
@@ -25,6 +27,7 @@
     "Italia 90": {
       "year": 1990,
       "size": 448,
+      "seller_query": "panini (90, 1990, Italia90, Italien90, WM90)",
       "host": "Italy",
       "single_max_eur": 2.5,
       "lot_max_eur": 2.5,
@@ -35,6 +38,7 @@
   "badge_max_eur": 10.0,
   "important_max_eur": 7.0,
   "unknown_lot_max_eur": 1.5,
+  "shops": {"lupinthiefofstickers": "406223232261"},
   "max_descriptions": 300,
   "log_titles_of": ["no number or name", "number and name do not fit", "another year"],
   "unused_words": ["con velina", "con veline", "velina originale", "veline originali", "new velina", "velina new", "with velina", "velina", "veline", "with back*", "original back*", "mit Rücken*", "mit Rückseite*", "mit original Rück*", "mit originaler Rück*", "mit Rückpapier", "nuova", "nuove", "nuovo", "nuovi", "new", "neu", "neue", "neuwertig", "ungeklebt*", "ungekle", "nicht geklebt*", "unverklebt*", "nie geklebt*", "unbenutzt*", "unused", "unstuck", "unglued", "not stuck", "never stuck", "not glued", "never glued", "non incollat*", "mai incollat*", "mai attaccat*", "non attaccat*", "non recuperat*", "mint"],
