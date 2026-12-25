@@ -16,10 +16,10 @@ def test_every_module_is_at_most_400_lines():
 ON_REQUEST = {"motifs", "wanted", "newer", "olympic", "football", "wwf"}       # by the owner, 24 Dec 2026: only romania and stickers run daily
 
 
-def test_nine_scan_workflows_one_per_job():
+def test_ten_scan_workflows_one_per_job():
     wfdir = ROOT / ".github" / "workflows"
     assert sorted(p.name for p in wfdir.glob("scan*.yml")) == [
-        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_romania.yml", "scan_stickers.yml", "scan_wanted.yml",
+        "scan_football.yml", "scan_motifs.yml", "scan_newer.yml", "scan_olympic.yml", "scan_olympic_delcampe.yml", "scan_romania.yml", "scan_stickers.yml", "scan_wanted.yml",
         "scan_wwf.yml", "scan_wwf_delcampe.yml"]
     for name, minute, hour in (("romania", 5, 7), ("motifs", 20, 7), ("wanted", 35, 7), ("newer", 50, 7), ("olympic", 5, 8),
                                ("football", 20, 8), ("wwf", 35, 8), ("stickers", 40, 7)):             # UTC
@@ -54,7 +54,7 @@ def test_config_jobs_point_to_existing_want_lists():
     cfg = json.loads((ROOT / "config" / "scanner.json").read_text(encoding="utf-8"))
     assert cfg["marketplace"] == "EBAY_AT" and cfg["run_hour_vienna"] == 9
     jobs = {j["name"]: j for j in cfg["jobs"]}
-    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football", "wwf", "wwf_delcampe", "stickers"}
+    assert set(jobs) == {"romania", "motifs", "wanted", "newer", "olympic", "football", "wwf", "wwf_delcampe", "olympic_delcampe", "stickers"}
     wwf = jobs["wwf"]
     assert all(wwf[k] == jobs["football"][k] for k in ("type", "category_ids", "query", "max_pages", "unpriced_max_eur", "worldwide"))
     assert wwf["price_share"] == 0.25 and wwf["match_by_year"] is True and wwf["search_words"] == ["WWF"] and "email_max_eur" not in wwf

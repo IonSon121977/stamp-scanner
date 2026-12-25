@@ -12,12 +12,13 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 def _no_real_state_files(tmp_path, monkeypatch):
     """Tests must never write data/sent_items.json, data/catalogue/, docs/data/runs.json,
     docs/data/health.json or docs/data/catalogue.json."""
-    from sslib import catalogue, health, newer, state
+    from sslib import catalogue, delcampe_olympic, health, newer, state
     monkeypatch.setattr(catalogue, "CATALOGUE_DIR", tmp_path / "catalogue")
     monkeypatch.setattr(catalogue, "SUMMARY_F", tmp_path / "catalogue.json")
     monkeypatch.setattr(newer, "OWNED_DIR", tmp_path / "owned")
     monkeypatch.setattr(state, "SENT_F", tmp_path / "sent_items.json")
     monkeypatch.setattr(state, "RUNS_F", tmp_path / "runs.json")
+    monkeypatch.setattr(delcampe_olympic, "READ_F", tmp_path / "olympic_delcampe.json")
     monkeypatch.setattr(health, "HEALTH_F", tmp_path / "health.json")
 
 
@@ -27,6 +28,7 @@ FIXED_LISTS = {
     "olympic": "yes;Germany (Bund);1960;332-335;;Rome;set;4;;3.00;kosel.com;;\n",
     "football": "yes;Albania;1973;1648-1655;;World Cup Germany 1974;set;8;;4.50;;;\n",
     "wwf": "yes;Sierra Leone;1983;713-716;;Chimpanzee;set;4;;12.00;WWF list;;\n",
+    "olympic_delcampe": "yes;Monaco;1948;339-347;;Olympic Games London;set;9;;30.00;;;\n",
     "wwf_delcampe": "yes;Sierra Leone;1983;713-716;;Chimpanzee;set;4;;12.00;WWF list;;\n"}
 
 FIXED_STICKERS = "wanted;album;number;type;team;name;important;max_price\n" + "".join(f"{row}\n" for row in (
