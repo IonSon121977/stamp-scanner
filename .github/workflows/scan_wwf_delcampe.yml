@@ -12,6 +12,10 @@ on:
         description: 'Send everything again, also offers already e-mailed'
         type: boolean
         default: false
+      seller:
+        description: 'Only this seller: link of one of the offers or of the shop on Delcampe - empty = normal run'
+        type: string
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -37,6 +41,7 @@ jobs:
           EMAIL_PASSWORD:     ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_TO:           ${{ secrets.EMAIL_TO }}
           FORCE_RUN:          ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          SELLER:             ${{ inputs.seller }}
           SEND_AGAIN:         ${{ inputs.send_again && '1' || '0' }}
         run: python scripts/scan.py
       - name: Commit run log and sent list
