@@ -5,7 +5,7 @@ One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football
 For the job(s) in config/scanner.json: search ebay.at (wwf_delcampe: read delcampe.net; stickers: also ebay.it), match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
 SEND_AGAIN=1 (only wwf_delcampe and stickers): e-mail everything that matches now, also what was e-mailed before.
-SELLER=name (only stickers): one e-mail with everything this eBay seller has for the owner; the daily run is not changed by it.
+SELLER=link (only stickers and wwf_delcampe): one e-mail with everything this seller has for the owner; normal runs are not changed by it.
 """
 
 import os
@@ -22,6 +22,7 @@ from sslib.html_email import matches_html  # noqa: E402
 from sslib.notify import send_email  # noqa: E402
 from sslib.scanner import scan_job  # noqa: E402
 from sslib.sticker_job import Ebay  # noqa: E402
+from sslib.delcampe_seller import delcampe_seller_run  # noqa: E402
 from sslib.sticker_seller import seller_run  # noqa: E402
 from sslib.state import (already_searched, cutoff_for, drop_removed_jobs, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
                          record_run, save_runs, save_sent, scheduled_run_today)
@@ -85,6 +86,8 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     jobs = [j for j in cfg["jobs"] if (j["name"] in wanted_jobs if wanted_jobs else j["type"] not in ("delcampe", "stickers"))]
     if env.get("SELLER", "").strip() and [j["type"] for j in jobs] == ["stickers"]:
         return seller_run(env["SELLER"], jobs[0], cfg, env, now, session, sender)
+    if env.get("SELLER", "").strip() and [j["type"] for j in jobs] == ["delcampe"]:
+        return delcampe_seller_run(env["SELLER"], jobs[0], cfg, now, session, sender)
     runs = load_runs()
     if not should_run(now, runs, cfg, forced, [j["name"] for j in jobs]):
         log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
