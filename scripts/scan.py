@@ -1,11 +1,12 @@
 """scan.py -- one run (GitHub Actions: romania and stickers daily, the others on request with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe / stickers runs only that job
+One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe / olympic_delcampe / stickers runs only that job
 (no JOB = all stamp jobs on eBay).
 For the job(s) in config/scanner.json: search ebay.at (wwf_delcampe: read delcampe.net; stickers: also ebay.it), match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
-SEND_AGAIN=1 (only wwf_delcampe and stickers): e-mail everything that matches now, also what was e-mailed before.
-SELLER=link (only stickers and wwf_delcampe): one e-mail with everything this seller has for the owner; normal runs are not changed by it.
+YEARS=1946-1960 (only olympic_delcampe): the sets issued in these years; empty = all.
+SEND_AGAIN=1 (only wwf_delcampe, olympic_delcampe and stickers): e-mail everything that matches now, also what was e-mailed before.
+SELLER=link (only stickers, wwf_delcampe and olympic_delcampe): one e-mail with everything this seller has for the owner; normal runs are not changed by it.
 """
 
 import os
@@ -22,10 +23,15 @@ from sslib.html_email import matches_html  # noqa: E402
 from sslib.notify import send_email  # noqa: E402
 from sslib.scanner import scan_job  # noqa: E402
 from sslib.sticker_job import Ebay  # noqa: E402
+from sslib.delcampe_olympic import read_years  # noqa: E402
 from sslib.delcampe_seller import delcampe_seller_run  # noqa: E402
 from sslib.sticker_seller import seller_run  # noqa: E402
 from sslib.state import (already_searched, cutoff_for, drop_removed_jobs, load_runs, load_sent, mark_sent, prune_sent,  # noqa: E402
                          record_run, save_runs, save_sent, scheduled_run_today)
+
+
+NO_EBAY = ("delcampe", "delcampe_olympic")               # these jobs read delcampe.net
+ONLY_BY_NAME = (*NO_EBAY, "stickers")
 
 
 def should_run(now, runs: dict, cfg: dict, forced: bool, jobs=None) -> bool:
@@ -49,19 +55,21 @@ def run_job(job: dict, cfg: dict, search, sent: dict, runs: dict, now, trigger: 
     status = "error" if result["errors"] else "ok"
     sent.update((i, vienna(now).date().isoformat()) for i in result.get("online", []))     # still for sale: not new again later
     if result["matches"]:
-        subject = f"[STAMPS] {job['label']}: {len(result['matches'])} new match(es)"
+        subject = f"[STAMPS] {result.get('label', job['label'])}: {len(result['matches'])} new match(es)"
         note = (f"Mint sets at or under {job['max_eur']:.2f} €, cheapest first."
                 if job["type"] in ("theme", "newer")
                 else "" if job["type"] == "delcampe" else f"Sets with a price first, then those without one, up to {job['unpriced_max_eur']:.2f} €."
                 + (f" Only listings up to {job['email_max_eur']:.2f} €." if job.get("email_max_eur") else "")
                 if job["type"] == "sets" else "Prices at or under your max price.")
         note = ("Everything again, also offers e-mailed before. " if again else "") + (result.get("note") or note)
-        html = matches_html(job["label"], result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note,
+        html = matches_html(result.get("label", job["label"]), result["matches"], vienna(now).strftime("%d.%m.%Y %H:%M"), note,
                             result.get("site") or ("delcampe.net" if job["type"] == "delcampe" else "ebay.at"))
         if sender(subject, html, cfg):
             mark_sent(sent, [m["item_id"] for m in result["matches"]], vienna(now).date())
         else:
             status = "email failed"
+    if status != "email failed" and result.get("after_mail"):
+        result.pop("after_mail")()
     extra = {"searched": result["seen"]} if result.get("seen") is not None else {}
     record_run(runs, job["name"], job["label"], {
         "started": now.isoformat(timespec="seconds"), "trigger": trigger, "status": status,
@@ -83,11 +91,15 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     if unknown:
         log.error(f"Unknown job(s) in JOB: {', '.join(unknown)}")
         return 2
-    jobs = [j for j in cfg["jobs"] if (j["name"] in wanted_jobs if wanted_jobs else j["type"] not in ("delcampe", "stickers"))]
+    jobs = [j for j in cfg["jobs"] if (j["name"] in wanted_jobs if wanted_jobs else j["type"] not in ONLY_BY_NAME)]
+    years = read_years(env.get("YEARS", ""))
+    if years is None:
+        log.error("YEARS: write it like 1946-1960 or 1952")
+        return 2
     if env.get("SELLER", "").strip() and [j["type"] for j in jobs] == ["stickers"]:
         return seller_run(env["SELLER"], jobs[0], cfg, env, now, session, sender)
-    if env.get("SELLER", "").strip() and [j["type"] for j in jobs] == ["delcampe"]:
-        return delcampe_seller_run(env["SELLER"], jobs[0], cfg, now, session, sender)
+    if env.get("SELLER", "").strip() and len(jobs) == 1 and jobs[0]["type"] in NO_EBAY:
+        return delcampe_seller_run(env["SELLER"], dict(jobs[0], years=years), cfg, now, session, sender)
     runs = load_runs()
     if not should_run(now, runs, cfg, forced, [j["name"] for j in jobs]):
         log.info("Not a run time (before 09:00 Vienna, or today's run is done) - nothing to do")
@@ -99,7 +111,7 @@ def main(now=None, env=None, session=None, sender=None) -> int:
     drop_removed_scopes(names)
     token, token_error = None, None
     try:
-        if any(j["type"] != "delcampe" for j in jobs):
+        if any(j["type"] not in NO_EBAY for j in jobs):
             token = get_token(env.get("EBAY_CLIENT_ID", ""), env.get("EBAY_CLIENT_SECRET", ""), session)
     except EbayError as e:
         token_error = str(e)
@@ -110,16 +122,20 @@ def main(now=None, env=None, session=None, sender=None) -> int:
             if token_error:
                 raise EbayError(token_error)
             return search_new(token, q, category, dict(cfg, max_pages=_pages), cutoff, session, _job)
-        source = session if job["type"] == "delcampe" else Ebay(token, token_error, cfg, session) if job["type"] == "stickers" else search
+        source = session if job["type"] in NO_EBAY else Ebay(token, token_error, cfg, session) if job["type"] == "stickers" else search
+        again = env.get("SEND_AGAIN") == "1" and job["type"] in ONLY_BY_NAME
+        if job["type"] == "delcampe_olympic":
+            job = dict(job, years=years, again=again, now=now)
         res = run_job(job, cfg, source, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender,
-                      again=env.get("SEND_AGAIN") == "1" and job["type"] in ("delcampe", "stickers"))
+                      again=again)
         failed |= res["status"] != "ok"
         problems += res["health"]
     if problems:
         if notify_issues(problems, cfg, sender):                 # one e-mail for all jobs
             mark_alerted([i["key"] for i in problems], vienna(now).date())
 
-    save_sent({name: prune_sent(ids, vienna(now).date(), cfg["keep_sent_days"]) for name, ids in sent.items()})
+    keep = {j["name"]: j.get("keep_sent_days") for j in cfg["jobs"]}
+    save_sent({name: prune_sent(ids, vienna(now).date(), keep.get(name) or cfg["keep_sent_days"]) for name, ids in sent.items()})
     save_runs(runs)
     save_summary(now.isoformat(timespec="seconds"))
     return 1 if failed else 0
