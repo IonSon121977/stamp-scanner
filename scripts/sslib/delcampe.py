@@ -2,7 +2,7 @@
 
 Delcampe has no public API to search the offers of others, so this reads the category pages every visitor sees.
 The rules, agreed with the owner on 23 Dec 2026 -- keep them:
-  - only the category in config/scanner.json, never the search pages (robots.txt forbids them). robots.txt is read
+  - only the categories in config/scanner.json, never a page robots.txt forbids (like the general search). robots.txt is read
     at the start of every run; when it no longer allows the category, nothing is read
   - the cheapest offers first ("Least expensive first" of the site), and stop above the owner's highest max price: fewer
     pages, and what a stopped run misses is dearer than what it read. Delcampe shows the first 10,000 offers of a list
@@ -94,23 +94,37 @@ def allowed(s):
     return lambda path: robots.can_fetch(USER_AGENT, SITE + path)
 
 
-def read_category(job: dict, limit: float, session=None, seller: str = "") -> dict:
-    """Every offer up to `limit` EUR; `seller`: the number of a member, only the offers of this one (the filter of the site). -> {"offers": {id: offer}, "read": pages read, "up_to": None = complete, else the
+def open_site(s) -> tuple:
+    """-> (function: is this path allowed, exchange rates). Several categories in one run: opened once."""
+    return allowed(s), load_rates(s)
+
+
+def _filter(html: str, seller: str, days: int) -> bool:
+    """Does the page say that it is filtered as asked? (else it would be everybody's or all offers)"""
+    return (not seller or re.search(rf'<input[^>]*name="seller_ids\[\]"[^>]*value="{seller}"', html) is not None) \
+        and (not days or re.search(rf'<input[^>]*name="started_days"[^>]*value="{days}"', html) is not None)
+
+
+def read_category(job: dict, limit: float, session=None, seller: str = "", days: int = 0, opened: tuple = None) -> dict:
+    """Every offer up to `limit` EUR; `seller`: the number of a member, only the offers of this one; `days`: only offers
+    added in the last days (both are filters of the site). `opened`: result of open_site. -> {"offers": {id: offer}, "read": pages read, "up_to": None = complete, else the
     price of the dearest offer read, "error": why it stopped or None}."""
     s, path = session or requests.Session(), job["category"]
     offers, page, last, error, dearest, done = {}, 0, 1, None, 0.0, False
     try:
-        if not allowed(s)(path):
+        can_read, rates = opened or (allowed(s), None)
+        if not can_read(path):
             raise DelcampeError("robots.txt no longer allows this category")
-        rates = load_rates(s)
+        rates = rates or load_rates(s)
         while not done and page < min(last, SHOWN // job["page_size"]):
             time.sleep(job["pause_seconds"])
-            only = {"seller_ids[]": seller} if seller else {}
+            only = {**({"seller_ids[]": seller} if seller else {}),
+                    **({"started_days": days, "duration_selection": "started_hours"} if days else {})}
             r = _get(s, SITE + path, {"order": "price_asc", "size": job["page_size"], "page": page + 1, **only})
             found = read_page(r.text, rates)
-            if seller and not re.search(rf'<input[^>]*name="seller_ids\[\]"[^>]*value="{seller}"', r.text):
-                raise DelcampeError("the page is not only from this seller (Delcampe changed its pages)")
-            if seller and not found and not page and "no items matching your search" in r.text:
+            if not _filter(r.text, seller, days):
+                raise DelcampeError(f"the page is not only from this {'seller' if seller else 'time'} (Delcampe changed its pages)")
+            if (seller or days or job.get("may_be_empty")) and not found and not page and "no items matching your search" in r.text:
                 done = True
                 break
             if not found or path not in r.url:

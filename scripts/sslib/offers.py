@@ -18,6 +18,7 @@ complete, and when none of the cheapest does, the cheapest one that does is adde
 
 import re
 from collections import Counter
+from functools import partial
 
 from .core import ROOT, log, now_utc
 from .countries import country_of_worldwide
@@ -79,6 +80,7 @@ class Words:
             word_re(cfg["theme_rules"]["blocks"] + job["block_words"])
         self.unused, self.hinged = word_re(job["never_hinged_words"]), word_re(cfg["theme_rules"]["used"] + job["used_words"])
         self.lots, self.imperf = word_re(cfg["theme_rules"]["lots"] + job["lot_words"]), word_re(job["imperf_words"])
+        self.ignore = word_re(job.get("ignore_words", []))
         self.exclude, self.theme = word_re(job["exclude_words"]), word_re(job["title_words"])
 
 
@@ -93,9 +95,10 @@ def _form_ok(s, title: str, w: Words, by_number: bool) -> bool:
     return by_number or all((rx.search(s.title) is None) == (rx.search(title) is None) for rx in (_HOLOGRAM, _OVERPRINT))
 
 
-def find(title: str, by_country: dict, w: Words, this_year: int) -> tuple:
-    """-> (set or None, how it was found, or why not)."""
-    clean = _VALUE.sub(" ", w.unused.sub(" ", title))
+def find(title: str, by_country: dict, w: Words, this_year: int, narrow=None) -> tuple:
+    """-> (set or None, how it was found, or why not). narrow(sets) -> the ones that fit what else is known of the offer
+    (only for a match by country and year)."""
+    clean = _VALUE.sub(" ", w.ignore.sub(" ", w.unused.sub(" ", title)))
     if w.hinged.search(clean):
         return None, "used / hinged / cover"
     if w.lots.search(clean) or _YEARS.search(_OTHER_NUMBER.sub(" ", clean)) and not _MICHEL.search(clean):
@@ -118,6 +121,9 @@ def find(title: str, by_country: dict, w: Words, this_year: int) -> tuple:
         return None, "not a set of the list"
     if imperf:
         pool = [s for s in pool if s.imperf]
+    else:                                                        # the imperforate version of a set that exists perforated too
+        pool = [s for s in pool if not (s.imperf and s.variant)]
+    pool = narrow(pool) if narrow else pool
     counts = [int(m[1] or 1) for m in _COUNT.finditer(clean)] + ([count] if (count or 0) > 1 else []) \
         + ([sum(r.end - r.start + 1 for r in refs)] if refs else [])
     if count == 1 and not counts and not _COMPLETE.search(clean):
@@ -140,7 +146,7 @@ def too_expensive(s, eur: float, job: dict) -> bool:
     return eur > limit_of(s, job) * TOLERANCE + 0.005
 
 
-def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int, any_price: bool = False) -> tuple:
+def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int, any_price: bool = False, narrow=None) -> tuple:
     """-> ([(set, [(place by price, offer, how)], offers in all)] in the order of the list, Counter of the reasons)."""
     w, by_country, by_set, why, seen = Words(job, cfg), {}, {}, Counter(), set()
     for s in sets:
@@ -150,7 +156,7 @@ def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int, any
             why["the same offer again"] += 1
             continue
         seen.add((o["title"], o["shown"]))
-        s, how = (None, "price not readable") if o["eur"] is None else find(o["title"], by_country, w, this_year)
+        s, how = (None, "price not readable") if o["eur"] is None else find(o["title"], by_country, w, this_year, narrow and partial(narrow, o))
         if s and not any_price and too_expensive(s, o["eur"], job):
             s, how = None, "too expensive"
         why["match" if s else how] += 1
@@ -160,7 +166,10 @@ def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int, any
     for s in sorted(by_set, key=lambda s: (s.country, s.year, s.michel)):
         rows = [(i, *x) for i, x in enumerate([x for x in by_set[s] if CATEGORY not in x[1]] or by_set[s], 1)]
         best = rows[:job["per_set"]]
-        if all(INCOMPLETE in how for _, _, how in best):
+        if job.get("per_unsure") is not None:                    # single stamps never take the places of complete sets
+            best = sorted([x for x in rows if INCOMPLETE not in x[2]][:job["per_set"]] + [x for x in rows if INCOMPLETE in x[2]][:job["per_unsure"]],
+                          key=lambda x: x[0])
+        elif all(INCOMPLETE in how for _, _, how in best):
             best += [x for x in rows if INCOMPLETE not in x[2]][:1]
         out.append((s, best, len(rows)))
     return out, why
@@ -181,7 +190,7 @@ def rows_of(best: list, job: dict, sent: dict) -> list:
         for place, o, how in offers:
             if o["id"] in sent:
                 continue
-            hits = [f"no. {place} of {total} by price · found by {how}"]
+            hits = [f"no. {place} of {total} by price · found by {how.replace('WWF', job.get('theme_name', 'WWF'))}"]
             if s.max_eur is None:
                 hits.append(needed_michel(o["eur"]))
             if too_expensive(s, o["eur"], job):              # only when one seller is shown (delcampe_seller.py)

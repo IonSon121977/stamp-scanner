@@ -1,6 +1,6 @@
 """scanner.py -- one job: search eBay, drop listings already e-mailed, match the rest.
 
-Seven kinds of job (config "type"):
+Eight kinds of job (config "type"):
   wantlist          -- match Michel numbers against the owner's list (matching.py)
   theme             -- mint sets of a theme, max price, cheapest first (theme.py)
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
@@ -8,6 +8,7 @@ Seven kinds of job (config "type"):
   newer             -- sets issued after the last year of the want list, minus the owned ones (newer.py)
   sets              -- sets of a list the owner does not have: jobs olympic, football and wwf (setlist.py)
   delcampe          -- the cheapest Delcampe offers for the sets of a list: job wwf_delcampe (offers.py), no eBay
+  delcampe_olympic  -- the same for the Olympic list, by years: job olympic_delcampe (delcampe_olympic.py), no eBay
   stickers          -- missing Panini stickers on ebay.at and ebay.it: job stickers (sticker_job.py)
 """
 
@@ -146,12 +147,15 @@ def wanted_matches(entries: dict, cfg: dict, found: dict) -> list:
 
 
 def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
-    """search(query, category, cutoff) -> (items, info); job type "delcampe": the HTTP session or None;
+    """search(query, category, cutoff) -> (items, info); job types "delcampe...": the HTTP session or None;
     job type "stickers": a sticker_job.Ebay.
     Returns counts, matches and errors."""
     if job["type"] == "delcampe":
         from .offers import offers_job
         return offers_job(job, cfg, sent, search)
+    if job["type"] == "delcampe_olympic":
+        from .delcampe_olympic import olympic_job
+        return olympic_job(job, cfg, sent, search)
     if job["type"] == "stickers":
         from .sticker_job import stickers_job
         return stickers_job(job, cfg, sent, search)
