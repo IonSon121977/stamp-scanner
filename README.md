@@ -168,6 +168,8 @@ Reads Delcampe's public WWF category when you start it (about 40 pages, cheapest
   found with a Michel number or the count of stamps in the title.
 - Prices are converted to euros with the European Central Bank's rate of the day: a cent or two off. Shipping is not included. For an auction it is the price now.
 - If Delcampe blocks the job, it stops at once and the run is marked as an error. It never tries to get around a block.
+- **Only one seller:** at Run workflow paste the link of one of the seller's offers, or of the shop, in "Only this seller". One e-mail with every set of your list
+  this seller has, also offers e-mailed before; those over your max price are marked. Reads about 4 pages, takes less than a minute; normal runs are not changed by it.
 - Number of offers per set: `per_set` in `config/scanner.json`.
 
 ## Panini stickers (job `stickers`, `data/stickers/panini.csv`)

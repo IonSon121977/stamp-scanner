@@ -289,6 +289,9 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
 - Offers still online stay in `data/sent_items.json`, so an old offer is never "new" again. A lower price for the same offer is not e-mailed again.
 - **"Send everything again"** (checkbox at Run workflow, `SEND_AGAIN=1`, only this job): e-mails all matches of this run; the list of
   e-mailed offers is kept, so the next normal run sends only new ones.
+- Box "Only this seller" (owner, 25 Dec 2026; `delcampe_seller.py`, env `SELLER`): link of an offer, shop or member. The number of the member is read from
+  that page, then the WWF category is read with the site's own filter `seller_ids[]` (robots.txt allows it; it forbids only the search pages). The page must have the
+  filter box with that number, else stop. Over the max price = marked; no state is saved. Tried on the real site 25 Dec 2026.
 - Words in many languages: `config/scanner.json` (job `wwf_delcampe`); country names: `config/delcampe_countries.json` (not used by eBay jobs).
 - **Tried on the real site** (23 Dec 2026, from the build session, not from GitHub): 41 pages, 9,840 offers, no block, 261 matches,
   176 rows for 88 of the 180 rows of the list (first e-mail; later ones only have what is new). 70 rows do not say that the set is complete.
@@ -379,12 +382,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 772 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 793 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box on 25 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.
