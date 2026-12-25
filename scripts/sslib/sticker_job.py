@@ -12,11 +12,11 @@ from collections import Counter
 
 from .core import ROOT, load_json, log
 from .ebay_api import EbayError, get_description, get_seller, search_new
+from .offers import OVER
 from .scanner import buying_label, item_price
 from .stickers import Rules, load_stickers, numbers_in_description, read_title
 
 ONLY_NUMBER = "Only a number in the title, no name: check the photo"
-OVER = "OVER YOUR LIMIT"
 CHECK = "Lots: numbers not known, check the photo"
 
 

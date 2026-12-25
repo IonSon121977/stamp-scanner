@@ -10,7 +10,8 @@ from collections import Counter
 from .core import log, vienna
 from .ebay_api import EbayError, get_token
 from .html_email import matches_html
-from .sticker_job import OVER, Ebay, collect, load_all, log_result, rows_of
+from .offers import OVER
+from .sticker_job import Ebay, collect, load_all, log_result, rows_of
 from .stickers import read_title
 
 

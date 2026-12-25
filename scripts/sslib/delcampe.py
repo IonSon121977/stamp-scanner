@@ -6,7 +6,7 @@ The rules, agreed with the owner on 23 Dec 2026 -- keep them:
     at the start of every run; when it no longer allows the category, nothing is read
   - the cheapest offers first ("Least expensive first" of the site), and stop above the owner's highest max price: fewer
     pages, and what a stopped run misses is dearer than what it read. Delcampe shows the first 10,000 offers of a list
-  - once a day, one page at a time, "pause_seconds" between two pages, no login, our own honest name (USER_AGENT)
+  - once a day (or when the owner starts it), one page at a time, "pause_seconds" between two pages, no login, our own honest name (USER_AGENT)
   - HTTP 401 / 403 / 429, a page without offers or a redirect elsewhere = we are not wanted: stop at once,
     no second try, no way around it. Only a network error or HTTP 5xx is tried once more
 Prices are shown in the currency Delcampe picks for the visitor's country (dollars in the USA, where GitHub's servers
@@ -87,21 +87,32 @@ def read_page(html: str, rates: dict) -> list:
     return offers
 
 
-def read_category(job: dict, limit: float, session=None) -> dict:
-    """Every offer up to `limit` EUR. -> {"offers": {id: offer}, "read": pages read, "up_to": None = complete, else the
+def allowed(s):
+    """-> function: does robots.txt allow this path to us? It is read again in every run."""
+    robots = RobotFileParser()
+    robots.parse(_get(s, SITE + "/robots.txt").text.splitlines())
+    return lambda path: robots.can_fetch(USER_AGENT, SITE + path)
+
+
+def read_category(job: dict, limit: float, session=None, seller: str = "") -> dict:
+    """Every offer up to `limit` EUR; `seller`: the number of a member, only the offers of this one (the filter of the site). -> {"offers": {id: offer}, "read": pages read, "up_to": None = complete, else the
     price of the dearest offer read, "error": why it stopped or None}."""
     s, path = session or requests.Session(), job["category"]
     offers, page, last, error, dearest, done = {}, 0, 1, None, 0.0, False
     try:
-        robots = RobotFileParser()
-        robots.parse(_get(s, SITE + "/robots.txt").text.splitlines())
-        if not robots.can_fetch(USER_AGENT, SITE + path):
+        if not allowed(s)(path):
             raise DelcampeError("robots.txt no longer allows this category")
         rates = load_rates(s)
         while not done and page < min(last, SHOWN // job["page_size"]):
             time.sleep(job["pause_seconds"])
-            r = _get(s, SITE + path, {"order": "price_asc", "size": job["page_size"], "page": page + 1})
+            only = {"seller_ids[]": seller} if seller else {}
+            r = _get(s, SITE + path, {"order": "price_asc", "size": job["page_size"], "page": page + 1, **only})
             found = read_page(r.text, rates)
+            if seller and not re.search(rf'<input[^>]*name="seller_ids\[\]"[^>]*value="{seller}"', r.text):
+                raise DelcampeError("the page is not only from this seller (Delcampe changed its pages)")
+            if seller and not found and not page and "no items matching your search" in r.text:
+                done = True
+                break
             if not found or path not in r.url:
                 raise DelcampeError("a page without offers (blocked, or Delcampe changed its pages)")
             if all(o["eur"] is None for o in found):

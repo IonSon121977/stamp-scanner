@@ -26,6 +26,7 @@ from .matching import word_re
 from .setlist import _numbers, find_sets, load_sets, needed_michel, read_listing
 from .theme import compile_rules
 
+OVER = "OVER YOUR LIMIT"
 TOLERANCE = 1.015          # converted prices: Delcampe's exchange rate is a little different from the ECB's
 NUMBER, TITLE, CATEGORY = "Michel number {}", "country + year, WWF in the title", \
     "country + year only, WWF from Delcampe's category: check the picture"
@@ -131,7 +132,15 @@ def find(title: str, by_country: dict, w: Words, this_year: int) -> tuple:
     return pool[0], (TITLE if w.theme.search(title) else CATEGORY) + ("" if complete else INCOMPLETE)
 
 
-def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int) -> tuple:
+def limit_of(s, job: dict) -> float:
+    return s.max_eur if s.max_eur is not None else job["unpriced_max_eur"]
+
+
+def too_expensive(s, eur: float, job: dict) -> bool:
+    return eur > limit_of(s, job) * TOLERANCE + 0.005
+
+
+def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int, any_price: bool = False) -> tuple:
     """-> ([(set, [(place by price, offer, how)], offers in all)] in the order of the list, Counter of the reasons)."""
     w, by_country, by_set, why, seen = Words(job, cfg), {}, {}, Counter(), set()
     for s in sets:
@@ -142,7 +151,7 @@ def cheapest(offers: list, sets: list, job: dict, cfg: dict, this_year: int) -> 
             continue
         seen.add((o["title"], o["shown"]))
         s, how = (None, "price not readable") if o["eur"] is None else find(o["title"], by_country, w, this_year)
-        if s and o["eur"] > (s.max_eur if s.max_eur is not None else job["unpriced_max_eur"]) * TOLERANCE + 0.005:
+        if s and not any_price and too_expensive(s, o["eur"], job):
             s, how = None, "too expensive"
         why["match" if s else how] += 1
         if s:
@@ -165,6 +174,24 @@ def set_name(s, job: dict) -> str:
     return f"{name}{value} · max {s.max_eur:.2f} €"
 
 
+def rows_of(best: list, job: dict, sent: dict) -> list:
+    """The rows of the e-mail: result of `cheapest` without the offers in `sent`."""
+    matches = []
+    for s, offers, total in best:
+        for place, o, how in offers:
+            if o["id"] in sent:
+                continue
+            hits = [f"no. {place} of {total} by price · found by {how}"]
+            if s.max_eur is None:
+                hits.append(needed_michel(o["eur"]))
+            if too_expensive(s, o["eur"], job):              # only when one seller is shown (delcampe_seller.py)
+                hits.append(OVER)
+            matches.append({"item_id": o["id"], "title": o["title"], "price": o["eur"], "theme": set_name(s, job), "url": o["url"],
+                            "buying": f"{'Auction, price now' if o['auction'] else 'Fixed price'} · {o['shown']}", "end": None,
+                            "hits": hits})
+    return matches
+
+
 def offers_job(job: dict, cfg: dict, sent: dict, session=None, this_year=None) -> dict:
     """Result like scanner.scan_job; "online" = offers e-mailed earlier that are still there (they stay remembered)."""
     sets, left, _ = load_sets(job["nominal_share"], ROOT / job["list"], shop_shares=job["shop_shares"],
@@ -175,17 +202,7 @@ def offers_job(job: dict, cfg: dict, sent: dict, session=None, this_year=None) -
     got = read_category(job, top * TOLERANCE, session)
     best, why = cheapest(list(got["offers"].values()), sets, job, cfg, this_year or now_utc().year)
     log.info(f"  [{job['name']}] result: " + (", ".join(f"{n} {r}" for r, n in why.most_common()) or "nothing read"))
-    matches = []
-    for s, offers, total in best:
-        for place, o, how in offers:
-            if o["id"] in sent:
-                continue
-            hits = [f"no. {place} of {total} by price · found by {how}"]
-            if s.max_eur is None:
-                hits.append(needed_michel(o["eur"]))
-            matches.append({"item_id": o["id"], "title": o["title"], "price": o["eur"], "theme": set_name(s, job), "url": o["url"],
-                            "buying": f"{'Auction, price now' if o['auction'] else 'Fixed price'} · {o['shown']}", "end": None,
-                            "hits": hits})
+    matches = rows_of(best, job, sent)
     note = f"New offers among the {job['per_set']} cheapest of each set, cheapest first. Shipping is not included."
     if got["up_to"] is not None and got["up_to"] < top:
         note += f" NOT COMPLETE: only the offers up to {got['up_to']:.2f} € could be read."
