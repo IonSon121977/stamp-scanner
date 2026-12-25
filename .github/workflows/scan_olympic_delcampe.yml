@@ -1,0 +1,56 @@
+name: Stamp scan - Olympics on Delcampe (on request)
+on:
+  # ON REQUEST ONLY (owner, 25 Dec 2026). Reading all years can take more than an hour: never on a schedule.
+  workflow_dispatch:             # manual run: always runs (FORCE_RUN=1)
+    inputs:
+      years:
+        description: 'Years of issue, for example 1946-1960 or 1952 - empty = all years (only what was not searched before)'
+        type: string
+        default: ''
+      send_again:
+        description: 'Read and send everything again, also offers already e-mailed'
+        type: boolean
+        default: false
+      seller:
+        description: 'Only this seller: link of one of the offers or of the shop on Delcampe - empty = normal run'
+        type: string
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: stamp-scan-state        # the scan workflows share the state files: one at a time
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # the newest state files, also when this run had to wait for another job
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Read delcampe.net (Olympics)
+        env:
+          JOB:                olympic_delcampe
+          EMAIL_FROM:         ${{ secrets.EMAIL_FROM }}
+          EMAIL_PASSWORD:     ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_TO:           ${{ secrets.EMAIL_TO }}
+          FORCE_RUN:          ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          YEARS:              ${{ inputs.years }}
+          SELLER:             ${{ inputs.seller }}
+          SEND_AGAIN:         ${{ inputs.send_again && '1' || '0' }}
+        run: python scripts/scan.py
+      - name: Commit run log and sent list
+        if: always()
+        run: |
+          git config user.name  "Stamp Scanner Bot"
+          git config user.email "stamp-scanner-bot@users.noreply.github.com"
+          git add data/sent_items.json docs/data/
+          git diff --staged --quiet && exit 0
+          git commit -m "[SCAN olympic_delcampe] $(date -u '+%Y-%m-%d %H:%M UTC')"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
