@@ -444,7 +444,21 @@
           "error": ""
         }
       ]
+    },
+    "olympic_delcampe": {
+      "label": "Olympic sets on Delcampe",
+      "runs": [
+        {
+          "started": "2026-12-25T16:32:57+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 49,
+          "checked": 14574,
+          "matches": 120,
+          "error": ""
+        }
+      ]
     }
   },
-  "updated": "2026-12-25T15:09:04+00:00"
+  "updated": "2026-12-25T16:32:57+00:00"
 }
