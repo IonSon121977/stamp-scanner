@@ -18,6 +18,7 @@ own e-mail, log and "Run workflow" button.
 | `football` | 260 (all stamps) | football sets worldwide you do not have (`data/football/world.csv`) | max price per set, never over 6 € |
 | `wwf` | 260 (all stamps) | WWF sets worldwide you do not have (`data/wwf/wwf.csv`) | 25 % of the list price, at least 1 €; without a price ≤ 5 € |
 | `wwf_delcampe` | not eBay: delcampe.net, W.W.F. > Unused stamps | the 3 cheapest offers for each set of the same list | the same |
+| `olympic_delcampe` | not eBay: delcampe.net, Olympic Games | the 3 cheapest complete offers for each set of `data/olympic/europe.csv`; by years, one seller or everything | as `olympic` |
 | `stickers` | ebay.at 9831 Sammelbilder & Sammelsticker, **ebay.it** 141755 Album sportivi e figurine | Panini stickers you miss: Euro 84, Mexico 86, Italia 90 (`data/stickers/panini.csv`) | see below |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
@@ -171,6 +172,20 @@ Reads Delcampe's public WWF category when you start it (about 40 pages, cheapest
 - **Only one seller:** at Run workflow paste the link of one of the seller's offers, or of the shop, in "Only this seller". One e-mail with every set of your list
   this seller has, also offers e-mailed before; those over your max price are marked. Reads about 4 pages, takes less than a minute; normal runs are not changed by it.
 - Number of offers per set: `per_set` in `config/scanner.json`.
+
+## The Olympic sets on Delcampe (job `olympic_delcampe`)
+
+Same list and max prices as the job `olympic`. At Run workflow:
+- **Years** (`1946-1960` or `1952`): the sets issued in these years. Reads the Olympic Games from 1 year before to 4 years after them, 5 seconds between two pages.
+- **Empty = everything, but only what is new:** of the Games you searched by years before, only the offers added since then. Games that were not
+  searched for all sets near them, and "other & unclassified" (about 14,500 offers), are read completely the first time. After 100 minutes the job
+  stops, e-mails what it has and says NOT FINISHED: start it again, it goes on from there.
+- **Only this seller:** link of an offer or of the shop, as in the WWF job; can be combined with years.
+- **Read and send everything again:** forgets nothing, but reads all offers and also e-mails what was e-mailed before.
+- A new set in the list or a new max price: its Games are read completely again in the next search of everything. Prices that went down are only seen by a search by years.
+- Per set: the 3 cheapest offers that are complete (Michel number, "set", number of stamps), and the cheapest one that does not say so.
+- Found by the Michel number, or by country + year of issue. More than one set of your list from this country and year: the category (which Games) decides
+  if the title in the list names the city; else only the Michel number or the number of stamps helps.
 
 ## Panini stickers (job `stickers`, `data/stickers/panini.csv`)
 

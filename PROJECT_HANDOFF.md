@@ -10,7 +10,7 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 - **Only `romania` (09:05) and `stickers` (09:40) are scheduled.** **All other jobs run on request only** (owner, 24 Dec 2026): their `schedule` is commented
   out, "Run workflow" starts them. To schedule one again: remove the `# ` in the workflow file (and update `ON_REQUEST` in
   `tests/test_project.py`). Do not start more than two at once: GitHub keeps one waiting run per concurrency group and cancels it for a newer one.
-- **Last confirmed upload:** 24 Dec 2026, everything up to the 180-row WWF list. The next zips hold only what changed after that.
+- **Last confirmed upload:** 25 Dec 2026, everything up to the seller boxes (update 7). The next zips hold only what changed after that.
 - **In progress:** the owner is loading album photos into `data/collection/my_collection.csv` (§5a).
 - **Job `olympic` (§5b):** first real run on 23 Dec 2026: 37,477 listings, 761 matches, no errors, e-mail sent.
 
@@ -68,6 +68,7 @@ search the offers of others.
 | `football` | `sets` | category **260**, `Fußball (postfrisch, …)` and 10 more football words | exact sets of `data/football/world.csv` the owner does not have; ≤ max price and never over 6 € (§5c) |
 | `wwf` | `sets` | category **260**, `WWF (postfrisch, …)` | sets of `data/wwf/wwf.csv`, ≤ 25 % of the list price (at least 1 €); rows without a number by country + year (§5d) |
 | `wwf_delcampe` | `delcampe` | **delcampe.net**, category W.W.F. > Unused stamps, read page by page (no eBay) | the 3 cheapest offers of each set of `data/wwf/wwf.csv`, same max prices (§5e). Runs only when named in `JOB` |
+| `olympic_delcampe` | `delcampe_olympic` | **delcampe.net**, one category for each Olympic Games (no eBay) | sets of `data/olympic/europe.csv`, by years, one seller, or everything new (§5g). On request; runs only when named in `JOB` |
 | `stickers` | `stickers` | **ebay.at 9831** and **ebay.it 141755** (located in Italy), 24 searches each, all offers online every day | missing Panini stickers of `data/stickers/panini.csv` (§5f). Daily; runs only when named in `JOB` |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
@@ -325,6 +326,18 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 
 ---
 
+## 5g. Job `olympic_delcampe` (built 25 Dec 2026)
+
+`scripts/sslib/delcampe_olympic.py`, reading and matching as `wwf_delcampe` (§5e), words from there (`words_from`) plus `more_exclude_words`.
+- **Owner's wish:** like WWF on Delcampe: all, one seller, or a time interval ("1946-1960"). "Everything" is started only after short searches by years, and
+  must use the last time these years were searched: `docs/data/olympic_delcampe.json` (bot state, never in a zip) has, for each Games, the
+  years and time of the searches, and since when each row of the list is known. A Games is covered when every set near it was; then only the site's filter
+  `started_days` is used. Written only after the e-mail went out; Games not reached or stopped by an error are not in it.
+- Facts (25 Dec 2026): 128,164 offers in 64 categories, 480 per page possible, 14,494 unclassified. The page of all Games shows no offers itself; for one seller
+  `.../olympic-games/search?seller_ids[]=` is used (robots.txt allows it, it forbids `/collectables/search`).
+- Many sellers offer single stamps of a set: `per_unsure` 1 = only one offer that does not say it is complete, beside the 3 cheapest complete ones.
+- The category in the link of an offer tells the Games: used to tell sets of one country and year apart (`narrow_games`).
+
 ## 6. Files
 
 | path | what |
@@ -346,6 +359,7 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 | `.github/workflows/scan_romania.yml`, `scan_motifs.yml`, `scan_wanted.yml`, `scan_newer.yml`, `scan_olympic.yml`, `scan_football.yml`, `scan_wwf.yml` | (only romania of these is scheduled, the others on request with their old times commented out) one workflow per job (`JOB=romania/motifs/wanted/newer`), 15 min apart: 09:05 / 09:20 / 09:35 / 09:50 Vienna (crons at :05/:20/:35/:50 07 and 08 UTC; scan.py runs only the first at/after 09:00 Vienna, once a day **per job**); same concurrency group `stamp-scan-state` so they never commit at once; manual run always runs (`FORCE_RUN=1`); checkout with `ref`, so a run that waited has the newest state files; commits only `data/sent_items.json` and `docs/data/` |
 | `.github/workflows/scan_wwf_delcampe.yml` | job `wwf_delcampe`: on request, checkbox `send_again` (also in `scan_stickers.yml`); takes about 5 minutes; no eBay secrets |
 | `.github/workflows/scan_stickers.yml` | job `stickers`: daily 09:40 Vienna, same pattern as `scan_romania.yml` |
+| `.github/workflows/scan_olympic_delcampe.yml` | job `olympic_delcampe`: boxes years, seller, send again; no eBay secrets; up to 140 minutes |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -382,12 +396,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 793 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 840 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box on 25 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 60 for `olympic_delcampe` on 25 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.
