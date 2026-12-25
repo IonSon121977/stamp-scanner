@@ -391,11 +391,37 @@
         "cachet*", "stamped", "timbrat*", "charnière*", "charniere*", "trace*", "linguell*", "traccia", "tracce", "fijasello*", "charnela*", "scharnier*", "plakker*", "hinge*", "LH", "VLH", "MVLH", "MLH*",
         "cover*", "FDCs", "enveloppe*", "envelope*", "lettre*", "letter", "busta", "buste", "sobre*", "premier jour", "1er jour", "first day*", "primo giorno", "FDS", "Ganzsache*", "stationery", "entier*", "aerogram*"],
       "lot_words": ["collection*", "collezione", "colección", "coleccion", "verzameling*", "stock", "bulk", "wholesale", "assortment*", "séries", "series of", "different sets", "sets of", "accumulation", "restant*", "partij", "au choix", "a scelta", "choice", "100%"],
-      "exclude_words": ["Max card*", "Max. card*", "Page", "Pages", "Folder*", "Maximumkarte*", "Maximum-Karte*", "Maxikarte*", "Maxi card*", "Maxi-card*", "Maximum card*", "Maxicard*", "Maximumcard*", "Carte* maximum", "Cartes maximum", "Cartes postales", "Carte postale", "Cartoline", "Cartolina", "Postcard*", "CM", "MK", "MKs", "MaxiK*", "Maximaphil*",
+      "exclude_words": ["Max card*", "Max. card*", "Page", "Pages", "Folder*", "Maximumkarte*", "Maximum-Karte*", "Maxikarte*", "Maxi card*", "Maxi-card*", "Maximum card*", "Maxicard*", "Maximumcard*", "Carte maximum", "Carte-maximum", "Cartes maximum", "Cartes postales", "Carte postale", "Cartoline", "Cartolina", "Postcard*", "CM", "MK", "MKs", "MaxiK*", "Maximaphil*",
         "Telefonkarte*", "Phonecard*", "Coin*", "Münze*", "Medaille*", "Postkarte*", "Einzelmarke*", "Probedruck*", "Proof*", "Épreuve*", "Epreuve*", "Essai*", "Essay*", "Prova", "Prove", "Deluxe", "De luxe", "Specimen*", "Muster", "Fake", "Reproduction", "Error*", "Cinderella*", "Booklet*", "Carnet*", "Libretto", "Markenheft*", "Private issue"],
       "imperf_words": ["imperf*", "unperforated", "ungezähnt*", "ungez.", "ungez", "geschnitten*", "non dentelé*", "non dentele*", "non-dentelé*", "ND", "non dentellat*", "sin dentar", "no dentad*", "ongetand*", "nd."],
       "sheet_words": ["Feuille", "Feuilles", "Foglio", "Fogli", "Foglietto", "Foglietti", "Minifoglio", "Minifogli", "Hojita*", "Hoja", "Hojas", "Vel", "Velletje*", "Blokje*", "Mini-sheet*", "Mini sheet*", "M/S", "MS", "M/Sheet*", "SS", "S/Sheet*", "KL", "KLB", "Klein*", "Strip of 8", "Gutter*"],
       "block_words": ["BF", "Bloc*", "Blocco", "Blocchi", "Bloque*", "Blok*", "HB", "Souvenir*", "Block*", "Blk*", "Foglietto", "SS", "S/S", "M/S", "Mini sheet*", "Minisheet*"]
+    },
+    {
+      "name": "olympic_delcampe",
+      "label": "Olympic sets on Delcampe",
+      "type": "delcampe_olympic",
+      "theme_name": "Olympics",
+      "list": "data/olympic/europe.csv",
+      "words_from": "wwf_delcampe",
+      "category": "/en_GB/collectables/stamps/olympic-games/",
+      "seller_category": "/en_GB/collectables/stamps/olympic-games/search",
+      "page_size": 480,
+      "pause_seconds": 5,
+      "max_minutes": 100,
+      "keep_sent_days": 1000,
+      "per_set": 3,
+      "per_unsure": 1,
+      "nominal_share": 0.8,
+      "shop_shares": {
+        "freestampcatalogue.com": 0.8
+      },
+      "unpriced_max_eur": 5.0,
+      "title_words": ["Olymp*", "Olimp*", "JO", "J.O.", "JJOO", "JJ.OO.", "JJ OO", "OS"],
+      "ignore_words": ["Mexico", "Mexiko", "Messico", "México", "Mexique"],
+      "more_exclude_words": ["Briefomslag*", "Omslag", "Umschlag", "Karte", "Karten", "Card", "Cards", "Carte", "Cartes", "Postal", "Entero*", "Ansichtskarte*", "Sonderstempel", "Stempel", "Flamme", "Flammes", "Flame", "Sonderumschl*", "Slogan",
+        "Postmark*", "Cancellation*", "Vignette*", "Viñeta*", "Erinnofil*", "Erinnophil*", "Label", "Labels", "Cinderella*", "Plattenfehler", "Variety", "Variété*", "Personalized", "Personalised", "Personalisiert*", "Personnalis*",
+        "Pin", "Pins", "Ticket*", "Poster", "Autograph*", "Autogramm*", "Photo", "Foto", "Test stamp*", "Overprint error", "Local post", "Fantasy", "Phantasie*"]
     },
     {
       "name": "stickers",
