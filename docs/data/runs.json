@@ -4,6 +4,15 @@
       "label": "Romania",
       "runs": [
         {
+          "started": "2026-12-26T14:06:09+00:00",
+          "trigger": "schedule",
+          "status": "ok",
+          "entries": 94,
+          "checked": 17,
+          "matches": 0,
+          "error": ""
+        },
+        {
           "started": "2026-12-25T14:41:03+00:00",
           "trigger": "schedule",
           "status": "ok",
@@ -469,5 +478,5 @@
       ]
     }
   },
-  "updated": "2026-12-26T11:05:24+00:00"
+  "updated": "2026-12-26T14:06:09+00:00"
 }
