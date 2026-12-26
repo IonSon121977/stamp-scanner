@@ -306,16 +306,25 @@
       "label": "Football sets you do not have",
       "runs": [
         {
+          "started": "2026-12-26T20:49:36+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 299,
+          "checked": 128,
+          "matches": 1,
+          "error": "",
+          "searched": [
+            "list:3845646d4dbc:6"
+          ]
+        },
+        {
           "started": "2026-12-24T15:45:32+00:00",
           "trigger": "schedule",
           "status": "ok",
           "entries": 299,
           "checked": 37,
           "matches": 0,
-          "error": "",
-          "searched": [
-            "list:3845646d4dbc:6"
-          ]
+          "error": ""
         },
         {
           "started": "2026-12-23T20:01:46+00:00",
@@ -487,5 +496,5 @@
       ]
     }
   },
-  "updated": "2026-12-26T14:26:15+00:00"
+  "updated": "2026-12-26T20:49:36+00:00"
 }
