@@ -548,7 +548,21 @@
           "error": ""
         }
       ]
+    },
+    "football_delcampe": {
+      "label": "Football sets on Delcampe",
+      "runs": [
+        {
+          "started": "2026-12-27T16:03:22+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 71,
+          "checked": 29439,
+          "matches": 34,
+          "error": ""
+        }
+      ]
     }
   },
-  "updated": "2026-12-27T14:46:30+00:00"
+  "updated": "2026-12-27T16:03:22+00:00"
 }
