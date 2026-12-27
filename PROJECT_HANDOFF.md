@@ -5,12 +5,13 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 
 ---
 
-## 0. Where things stand (24 Dec 2026)
+## 0. Where things stand (26 Dec 2026)
 
 - **Only `romania` (09:05) and `stickers` (09:40) are scheduled.** **All other jobs run on request only** (owner, 24 Dec 2026): their `schedule` is commented
   out, "Run workflow" starts them. To schedule one again: remove the `# ` in the workflow file (and update `ON_REQUEST` in
   `tests/test_project.py`). Do not start more than two at once: GitHub keeps one waiting run per concurrency group and cancels it for a newer one.
 - **Last confirmed upload:** 25 Dec 2026, everything up to the seller boxes (update 7). The next zips hold only what changed after that.
+- **Built 26 Dec 2026, zip delivered:** job `football_delcampe` (§5h), "Colombia" added for the football jobs (§5c), "obliteré" for the Delcampe jobs.
 - **In progress:** the owner is loading album photos into `data/collection/my_collection.csv` (§5a).
 - **Job `olympic` (§5b):** first real run on 23 Dec 2026: 37,477 listings, 761 matches, no errors, e-mail sent.
 
@@ -69,6 +70,7 @@ search the offers of others.
 | `wwf` | `sets` | category **260**, `WWF (postfrisch, …)` | sets of `data/wwf/wwf.csv`, ≤ 25 % of the list price (at least 1 €); rows without a number by country + year (§5d) |
 | `wwf_delcampe` | `delcampe` | **delcampe.net**, category W.W.F. > Unused stamps, read page by page (no eBay) | the 3 cheapest offers of each set of `data/wwf/wwf.csv`, same max prices (§5e). Runs only when named in `JOB` |
 | `olympic_delcampe` | `delcampe_olympic` | **delcampe.net**, one category for each Olympic Games (no eBay) | sets of `data/olympic/europe.csv`, by years, one seller, or everything new (§5g). On request; runs only when named in `JOB` |
+| `football_delcampe` | `delcampe_football` | **delcampe.net**, one category for each World Cup and the general football ones (no eBay) | sets of `data/football/world.csv`, as `olympic_delcampe`, never over 6 € (§5h). On request; runs only when named in `JOB` |
 | `stickers` | `stickers` | **ebay.at 9831** and **ebay.it 141755** (located in Italy), 24 searches each, all offers online every day | missing Panini stickers of `data/stickers/panini.csv` (§5f). Daily; runs only when named in `JOB` |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
@@ -241,7 +243,9 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
   (`countries.py`): host countries of a World Cup are not the issuer. Names: `config/football_countries.json` + the Olympic file.
   The mass-issue countries of `theme_rules` are left out unless the list has them (Ajman, Manama).
 - Ajman / Manama blocks: A and B do not always mean perforated / imperforate (embossed or printed perforation).
-- Not run against real eBay yet: read the log line `result:` of the first run.
+- First real run 23 Dec 2026: 33,882 listings, 31 matches.
+- **Bug until 26 Dec 2026:** "Colombia" was not in `config/football_countries.json` (only Kolumbien / Colombie), 12 sets could be missed. `full_search` in the config of the
+  job was added so that the next run looks at everything online once more; another text there does the same again.
 
 ## 5d. Job `wwf`: WWF sets the owner does not have (built 23 Dec 2026)
 
@@ -269,7 +273,7 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
   set, so the full set (538-543, 835-840, 597-602) has a row of its own, same price.
 - **Country names:** `config/wwf_countries.json` on top of the football and Olympic files; no host countries here. Mass-issue
   countries stay in (they are in the owner's list). `Kongo` without more = both Congos. Petite Martinique = Grenada Grenadines.
-- Not run against real eBay yet: read `result:` and "categories of the unclear ones" after the first run.
+- First real run 24 Dec 2026: 9,987 listings, 48 matches.
 
 ---
 
@@ -338,6 +342,20 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 - Many sellers offer single stamps of a set: `per_unsure` 1 = only one offer that does not say it is complete, beside the 3 cheapest complete ones.
 - The category in the link of an offer tells the Games: used to tell sets of one country and year apart (`narrow_games`).
 
+## 5h. Job `football_delcampe` (built 26 Dec 2026)
+
+Owner: "same way you done it for olympic games". The run is `olympic_job` in `delcampe_olympic.py`; `delcampe_football.py` has the categories, `football_titles.py` the
+titles, `docs/data/football_delcampe.json` what was read when (bot state, never in a zip). Plan approved by the owner on 26 Dec 2026, with the 6 € limit.
+- Facts (26 Dec 2026): 73,047 offers. Soccer has 23 World Cup categories (addresses `/stamps/soccer-world-cup/1970-mexico/`, only 2026 is in `/stamps/soccer/world-cup/`) and
+  9 without a year that are read in every run. "Other & unclassified" has 13,992, only the 10,000 cheapest can be read.
+- `number_only`: Ajman, Manama and North Yemen need the number. With country + year alone nearly all matches of a sample were wrong.
+- Numbers without "Michel" count when they are exactly those of a set of the list, the year fits and no other catalogue is named (`own_number`); the e-mail says so.
+- Hosts are not the issuing country (`hosts` in `country_of_worldwide`). World Cup / European Championship / Copa America: from the title, else from the category.
+- A set about a club or person needs its name in the title and wins over sets without a name; "champion" of a country is never a World Cup set.
+- **Tried on the real site** (26 Dec 2026, from the build session, approximate exchange rates, years 2006-2018): 28,590 offers in about 8 minutes, no block, about 65 sets of the
+  whole list with an offer. "Other & unclassified" was not complete. Left out on purpose: "Croatia Zagreb ..." with the name of a match (77 offers, probably postmarks, not confirmed).
+- **Not run on GitHub yet.** The first "everything" run reads about 73,000 offers less the two categories never read.
+
 ## 6. Files
 
 | path | what |
@@ -360,6 +378,7 @@ stickers the owner has may still contain some). Euro 84 posters 9-17: names from
 | `.github/workflows/scan_wwf_delcampe.yml` | job `wwf_delcampe`: on request, checkbox `send_again` (also in `scan_stickers.yml`); takes about 5 minutes; no eBay secrets |
 | `.github/workflows/scan_stickers.yml` | job `stickers`: daily 09:40 Vienna, same pattern as `scan_romania.yml` |
 | `.github/workflows/scan_olympic_delcampe.yml` | job `olympic_delcampe`: boxes years, seller, send again; no eBay secrets; up to 140 minutes |
+| `.github/workflows/scan_football_delcampe.yml` | job `football_delcampe`: the same boxes and limits |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -396,12 +415,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 840 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 952 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 60 for `olympic_delcampe` on 25 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

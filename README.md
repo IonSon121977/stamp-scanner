@@ -19,6 +19,7 @@ own e-mail, log and "Run workflow" button.
 | `wwf` | 260 (all stamps) | WWF sets worldwide you do not have (`data/wwf/wwf.csv`) | 25 % of the list price, at least 1 €; without a price ≤ 5 € |
 | `wwf_delcampe` | not eBay: delcampe.net, W.W.F. > Unused stamps | the 3 cheapest offers for each set of the same list | the same |
 | `olympic_delcampe` | not eBay: delcampe.net, Olympic Games | the 3 cheapest complete offers for each set of `data/olympic/europe.csv`; by years, one seller or everything | as `olympic` |
+| `football_delcampe` | not eBay: delcampe.net, Soccer | the same for each set of `data/football/world.csv` | as `football`, never over 6 € |
 | `stickers` | ebay.at 9831 Sammelbilder & Sammelsticker, **ebay.it** 141755 Album sportivi e figurine | Panini stickers you miss: Euro 84, Mexico 86, Italia 90 (`data/stickers/panini.csv`) | see below |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
@@ -186,6 +187,16 @@ Same list and max prices as the job `olympic`. At Run workflow:
 - Per set: the 3 cheapest offers that are complete (Michel number, "set", number of stamps), and the cheapest one that does not say so.
 - Found by the Michel number, or by country + year of issue. More than one set of your list from this country and year: the category (which Games) decides
   if the title in the list names the city; else only the Michel number or the number of stamps helps.
+
+## The football sets on Delcampe (job `football_delcampe`)
+
+Same list and max prices as the job `football` (nothing over 6 €), same boxes at Run workflow as the Olympic job above. What is different:
+- **Years:** reads the World Cups from 1 year before to 4 years after the years of issue. European Championship, clubs, unused stamps and the
+  unclassified ones have no year on Delcampe, so they are read in every run. "Used stamps" and "Covers & Documents" are never read.
+- Of "Other & unclassified" (about 14,000 offers) Delcampe shows only the 10,000 cheapest: the e-mail then says NOT COMPLETE and up to which price.
+- **Ajman, Manama, North Yemen:** only with the number of the set in the title (`number_only` in `config/scanner.json`): they have too many sets of one year.
+- "number ... in the title, the catalogue is not named": the number of your list is there, but the seller does not say Michel. Check the picture.
+- Sets about a club or a person (Juventus, Mazzola) need the name in the title. "Juventus 2014/15" is read as champion of 2015.
 
 ## Panini stickers (job `stickers`, `data/stickers/panini.csv`)
 
