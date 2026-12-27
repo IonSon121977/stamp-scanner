@@ -23,14 +23,16 @@ from functools import partial
 from .core import ROOT, log, now_utc
 from .countries import country_of_worldwide
 from .delcampe import read_category
+from .football_titles import own_number, season_end
 from .matching import word_re
-from .setlist import _numbers, find_sets, load_sets, needed_michel, read_listing
+from .setlist import YEARS_AFTER, YEARS_BEFORE, _numbers, find_sets, load_sets, needed_michel, read_listing
 from .theme import compile_rules
 
 OVER = "OVER YOUR LIMIT"
 TOLERANCE = 1.015          # converted prices: Delcampe's exchange rate is a little different from the ECB's
 NUMBER, TITLE, CATEGORY = "Michel number {}", "country + year, WWF in the title", \
     "country + year only, WWF from Delcampe's category: check the picture"
+OWN = "number {} in the title, the catalogue is not named: check the picture"
 INCOMPLETE = " · the title does not say that the set is complete"
 _MICHEL = re.compile(r"(?<![^\W\d_])(?:michel|mich|mi)[\s.:#\-]*(?:(?:n[°ºor]s?|nos|numbers?|numero)(?![^\W\d_])[\s.:#]*)?(?=\d)", re.I)
 _WRAPPED = re.compile(r"(?<!\d)(\d{2,5})(\s?[-–/]\s?)(\d{1,4})(?!\d)")
@@ -80,6 +82,7 @@ class Words:
             word_re(cfg["theme_rules"]["blocks"] + job["block_words"])
         self.unused, self.hinged = word_re(job["never_hinged_words"]), word_re(cfg["theme_rules"]["used"] + job["used_words"])
         self.lots, self.imperf = word_re(cfg["theme_rules"]["lots"] + job["lot_words"]), word_re(job["imperf_words"])
+        self.football, self.number_only = job.get("titles") == "football", job.get("number_only", [])
         self.ignore = word_re(job.get("ignore_words", []))
         self.exclude, self.theme = word_re(job["exclude_words"]), word_re(job["title_words"])
 
@@ -99,13 +102,14 @@ def find(title: str, by_country: dict, w: Words, this_year: int, narrow=None) ->
     """-> (set or None, how it was found, or why not). narrow(sets) -> the ones that fit what else is known of the offer
     (only for a match by country and year)."""
     clean = _VALUE.sub(" ", w.ignore.sub(" ", w.unused.sub(" ", title)))
+    clean = season_end(clean) if w.football else clean
     if w.hinged.search(clean):
         return None, "used / hinged / cover"
     if w.lots.search(clean) or _YEARS.search(_OTHER_NUMBER.sub(" ", clean)) and not _MICHEL.search(clean):
         return None, "lot"
     if w.exclude.search(clean):
         return None, "not stamps only"
-    pool = [s for c in country_of_worldwide(clean, [], w.countries, wwf=True, delcampe=True) for s in by_country.get(c, [])]
+    pool = [s for c in country_of_worldwide(clean, [], w.countries, wwf=True, delcampe=True, hosts=w.football) for s in by_country.get(c, [])]
     if not pool:
         return None, "country not clear or not in the list"
     years, refs, count = read_title(clean, this_year)
@@ -114,9 +118,16 @@ def find(title: str, by_country: dict, w: Words, this_year: int, narrow=None) ->
     hits = [(s, t) for s, t in find_sets(refs, imperf, years, pool) if _form_ok(s, form, w, True)]
     if hits:
         return (hits[0][0], NUMBER.format(hits[0][0].michel)) if len(hits) == 1 else (None, "more than one set")
+    if w.football and not refs:
+        near = [s for s in pool if any(s.year - YEARS_BEFORE <= y <= s.year + YEARS_AFTER for y in years)]
+        hits = [s for s in near if own_number(clean, s, imperf) and _form_ok(s, form, w, True)]
+        if hits:
+            return (hits[0], OWN.format(hits[0].michel)) if len(hits) == 1 else (None, "more than one set")
+    if w.number_only and all(s.country in w.number_only for s in pool):
+        return None, "country with too many sets, no number of the list"
     if len(set(years)) != 1:
         return None, "no year or more than one"
-    pool = [s for s in pool if s.year == years[0] and (s.by_year or not refs)]
+    pool = [s for s in pool if s.year == years[0] and (s.by_year or not refs) and s.country not in w.number_only]
     if not pool:
         return None, "not a set of the list"
     if imperf:

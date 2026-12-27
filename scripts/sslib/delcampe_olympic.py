@@ -10,11 +10,14 @@ Delcampe has one category for each Olympic Games. At "Run workflow" the owner gi
   a seller            delcampe_seller.py
 READ_F remembers when each Games was read for which years. Matching: offers.py; the category of an offer (part of its link) tells
 its Games, so two sets of a country from one year can be told apart when their title in the list names the city.
+Job "football_delcampe" is the same with the categories of delcampe_football.py ("kind").
 """
 
 import hashlib
 import re
+import sys
 import time
+from dataclasses import replace
 from datetime import timedelta
 from math import ceil
 
@@ -28,6 +31,7 @@ from .setlist import load_sets
 READ_F = DOCS_DATA_DIR / "olympic_delcampe.json"
 BEFORE, AFTER = 1, 4                       # a set of 1960 may be about the Games of 1959 ... 1964
 OTHER = "other-unclassified"
+WHAT, NOT_FOUND = "Olympic Games", "no Olympic Games"
 _GAMES = re.compile(r"/olympic-games/((?:summer|winter)-(\d{4})-[a-z0-9\-]+|other-unclassified)/")
 _NOT_A_CITY = {"city", "youth", "olympic", "games", "paralympic", "lake", "los", "de", "st"}
 _CITIES = ("albertville amsterdam ampezzo antwerp athens atlanta barcelona beijing berlin calgary chamonix cortina garmisch grenoble helsinki innsbruck "
@@ -56,6 +60,9 @@ def full_job(job: dict, cfg: dict) -> dict:
 
 def sets_of(job: dict, years: tuple) -> list:
     sets, _, _ = load_sets(job["nominal_share"], ROOT / job["list"], shop_shares=job["shop_shares"])
+    top = job.get("email_max_eur")                               # football: never more, whatever the set is worth
+    if top:
+        sets = [replace(s, max_eur=min(s.max_eur, top)) if s.max_eur is not None else s for s in sets]
     return [s for s in sets if years[0] <= s.year <= years[1]]
 
 
@@ -89,6 +96,23 @@ def near(slug: str, sets: list) -> list:
     return [s for s in sets if s.year - BEFORE <= year_of(slug) <= s.year + AFTER]
 
 
+def always(slug: str) -> bool:
+    """Is this category read for every choice of years?"""
+    return False
+
+
+def path_of(job: dict, slug: str) -> str:
+    return f"{job['category']}{slug}/"
+
+
+def kind_for(job: dict):
+    """The module with the categories of this job."""
+    if job["type"] == "delcampe_football":
+        from . import delcampe_football
+        return delcampe_football
+    return sys.modules[__name__]
+
+
 def games_on(html: str) -> list:
     """All Games of the overview page, oldest first, "other & unclassified" last."""
     found = {m[1] for m in _GAMES.finditer(html)}
@@ -101,7 +125,7 @@ def key(s) -> str:
     return hashlib.sha256(f"{s.country}|{s.year}|{s.michel}|{s.imperf}|{s.max_eur}".encode()).hexdigest()[:8]
 
 
-def last_read(memory: dict, slug: str, sets: list):
+def last_read(memory: dict, slug: str, sets: list, near=near):
     """When were these Games last read for every set near them? None = not yet: read them completely."""
     spans, known = memory.get("games", {}).get(slug, []), memory.get("sets", {})
     close, times = near(slug, sets), []
@@ -127,33 +151,33 @@ def remember(memory: dict, done: list, years: tuple, sets: list, started: str) -
 def olympic_job(job: dict, cfg: dict, sent: dict, session=None) -> dict:
     """Result like scanner.scan_job; job["years"] = (from, to), job["again"] = read and e-mail everything again.
     "after_mail": called when the e-mail went out (or there was none): remembers what was read."""
-    job, now = full_job(job, cfg), job.get("now") or now_utc()
+    job, now, kind = full_job(job, cfg), job.get("now") or now_utc(), kind_for(job)
     years, everything = job["years"], job["years"] == (0, 9999)
     all_sets = sets_of(job, (0, 9999))
     sets = [s for s in all_sets if years[0] <= s.year <= years[1]]
-    memory, s, begun = load_json(READ_F, {}), session or requests.Session(), time.monotonic()
+    memory, s, begun = load_json(kind.READ_F, {}), session or requests.Session(), time.monotonic()
     offers, done, partly, error, late, games, cut = {}, [], 0, None, [], [], []
     try:
         opened = open_site(s)
         if not opened[0](job["category"]):
             raise DelcampeError("robots.txt no longer allows this category")
         time.sleep(job["pause_seconds"])
-        games = games_on(_get(s, SITE + job["category"]).text)
+        games = kind.games_on(_get(s, SITE + job["category"]).text)
         if not games:
-            raise DelcampeError("no Olympic Games on the overview page (Delcampe changed its pages)")
+            raise DelcampeError(f"{kind.NOT_FOUND} on the overview page (Delcampe changed its pages)")
     except DelcampeError as e:
         error = f"Delcampe: {e}"
-    chosen = games if everything else [g for g in games if near(g, sets)]
-    log.info(f"  [{job['name']}] {len(sets)} sets to look for, {len(chosen)} Olympic Games to read")
+    chosen = games if everything else [g for g in games if sets and (kind.near(g, sets) or kind.always(g))]
+    log.info(f"  [{job['name']}] {len(sets)} sets to look for, {len(chosen)} {kind.WHAT} to read")
     for i, g in enumerate(chosen):
         if time.monotonic() - begun > job["max_minutes"] * 60:
             late = chosen[i:]
             break
-        since = last_read(memory, g, all_sets) if everything and not job.get("again") else None
+        since = last_read(memory, g, all_sets, kind.near) if everything and not job.get("again") else None
         days = ceil((now - since) / timedelta(days=1)) + 1 if since else 0
-        top = max([job["unpriced_max_eur"]] + [limit_of(x, job) for x in near(g, sets) or sets]) * TOLERANCE
+        top = max([job["unpriced_max_eur"]] + [limit_of(x, job) for x in kind.near(g, sets) or sets]) * TOLERANCE
         log.info(f"  [{job['name']}] {g}: " + (f"only offers of the last {days} days (read on {since:%d.%m.%Y})" if days else "all offers"))
-        got = read_category(dict(job, category=f"{job['category']}{g}/", may_be_empty=True), top, s, days=days, opened=opened)
+        got = read_category(dict(job, category=kind.path_of(job, g), may_be_empty=True), top, s, days=days, opened=opened)
         offers.update(got["offers"])
         if got["error"]:
             error = f"{got['error']} ({g})"
@@ -162,18 +186,18 @@ def olympic_job(job: dict, cfg: dict, sent: dict, session=None) -> dict:
             cut.append(f"{g} only up to {got['up_to']:.2f} €")
         partly += bool(days)
         done.append(g)
-    best, why = cheapest(list(offers.values()), sets, job, cfg, now.year, narrow=narrow_games)
+    best, why = cheapest(list(offers.values()), sets, job, cfg, now.year, narrow=kind.narrow_games)
     log.info(f"  [{job['name']}] {len(offers)} offers read; result: " + (", ".join(f"{n} {r}" for r, n in why.most_common()) or "nothing read"))
     name = "all years" if everything else f"{years[0]}-{years[1]}" if years[0] != years[1] else str(years[0])
     note = f"Sets of {name}. New offers among the {job['per_set']} cheapest complete ones of each set, and the cheapest one that does not say it is complete. Shipping is not included."
     if partly:
-        note += f" {partly} Olympic Games were searched before: only the offers added since then."
+        note += f" {partly} {kind.WHAT} were searched before: only the offers added since then."
     if cut:
         note += f" NOT COMPLETE: {', '.join(cut)} could be read."
     if late:
-        note += f" NOT FINISHED: {len(late)} Olympic Games left. Start the job again, it goes on from here."
+        note += f" NOT FINISHED: {len(late)} {kind.WHAT} left. Start the job again, it goes on from here."
         log.info(f"  [{job['name']}] time is up, not read: {', '.join(late)}")
     return {"entries": len(sets), "checked": len(offers), "matches": rows_of(best, job, sent), "errors": [error] if error else [],
             "totals": {}, "queries": [], "note": note, "site": "delcampe.net", "label": f"{job['label']} ({name})",
             "online": [i for i in offers if i in sent],
-            "after_mail": lambda: save_json(READ_F, remember(memory, done, years, all_sets, now.isoformat(timespec="seconds")))}
+            "after_mail": lambda: save_json(kind.READ_F, remember(memory, done, years, all_sets, now.isoformat(timespec="seconds")))}

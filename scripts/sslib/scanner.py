@@ -1,6 +1,6 @@
 """scanner.py -- one job: search eBay, drop listings already e-mailed, match the rest.
 
-Eight kinds of job (config "type"):
+Ten kinds of job (config "type"):
   wantlist          -- match Michel numbers against the owner's list (matching.py)
   theme             -- mint sets of a theme, max price, cheapest first (theme.py)
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
@@ -9,6 +9,7 @@ Eight kinds of job (config "type"):
   sets              -- sets of a list the owner does not have: jobs olympic, football and wwf (setlist.py)
   delcampe          -- the cheapest Delcampe offers for the sets of a list: job wwf_delcampe (offers.py), no eBay
   delcampe_olympic  -- the same for the Olympic list, by years: job olympic_delcampe (delcampe_olympic.py), no eBay
+  delcampe_football -- the same for the football list: job football_delcampe (delcampe_football.py), no eBay
   stickers          -- missing Panini stickers on ebay.at and ebay.it: job stickers (sticker_job.py)
 """
 
@@ -153,7 +154,7 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     if job["type"] == "delcampe":
         from .offers import offers_job
         return offers_job(job, cfg, sent, search)
-    if job["type"] == "delcampe_olympic":
+    if job["type"] in ("delcampe_olympic", "delcampe_football"):
         from .delcampe_olympic import olympic_job
         return olympic_job(job, cfg, sent, search)
     if job["type"] == "stickers":

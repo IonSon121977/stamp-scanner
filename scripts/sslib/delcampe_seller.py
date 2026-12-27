@@ -1,6 +1,6 @@
-"""delcampe_seller.py -- on request: every set of the WWF or Olympic list that ONE Delcampe seller has (box "Only this seller").
+"""delcampe_seller.py -- on request: every set of the WWF, Olympic or football list that ONE Delcampe seller has (box "Only this seller").
 
-Same matching as the jobs "wwf_delcampe" and "olympic_delcampe" (there also with years) and the same rules for reading (delcampe.py). The lists of Delcampe do not say who sells
+Same matching as the jobs "wwf_delcampe", "olympic_delcampe" and "football_delcampe" (these two also with years) and the same rules for reading (delcampe.py). The lists of Delcampe do not say who sells
 an offer, but the category can be filtered by the number of a member. That number is in the link of a member, else on the page
 of an offer or shop: one page more to read. Offers over the max price are shown and marked, offers e-mailed before are shown
 again. Nothing is saved: normal runs go on as before.
@@ -13,7 +13,7 @@ import requests
 
 from .core import ROOT, log, now_utc, vienna
 from .delcampe import SITE, DelcampeError, _get, allowed, read_category
-from .delcampe_olympic import full_job, narrow_games, sets_of
+from .delcampe_olympic import full_job, kind_for, sets_of
 from .html_email import matches_html
 from .offers import OVER, cheapest, rows_of
 from .setlist import load_sets
@@ -57,8 +57,8 @@ def delcampe_seller_run(typed: str, job: dict, cfg: dict, now, session, sender) 
     if not number and not page:
         log.error(f"SELLER: not a Delcampe name or link. {HELP}")
         return 2
-    olympic, theme = job["type"] == "delcampe_olympic", job.get("theme_name", "WWF")
-    job = full_job(job, cfg) if olympic else job
+    by_years, theme = job["type"] in ("delcampe_olympic", "delcampe_football"), job.get("theme_name", "WWF")
+    job = full_job(job, cfg) if by_years else job
     s, name = session or requests.Session(), ""
     if page:
         try:
@@ -75,8 +75,8 @@ def delcampe_seller_run(typed: str, job: dict, cfg: dict, now, session, sender) 
     name = name or f"member {number}"
     log.info(f"  [seller] ONLY the {theme} offers of \"{name}\" (member {number})")
     narrow = None
-    if olympic:
-        sets, narrow = sets_of(job, job["years"]), narrow_games
+    if by_years:
+        sets, narrow = sets_of(job, job["years"]), kind_for(job).narrow_games
     else:
         sets, _, _ = load_sets(job["nominal_share"], ROOT / job["list"], shop_shares=job["shop_shares"], price_share=job["price_share"], by_year=True)
     got = read_category(dict(job, name="seller", category=job.get("seller_category", job["category"])), float("inf"), s, number)
@@ -89,7 +89,7 @@ def delcampe_seller_run(typed: str, job: dict, cfg: dict, now, session, sender) 
         if not got["offers"]:
             return 1
     matches = rows_of(best, job, {})
-    label = f"{theme} sets from {name} on Delcampe" + (f" ({job['years'][0]}-{job['years'][1]})" if olympic and job["years"][0] else "")
+    label = f"{theme} sets from {name} on Delcampe" + (f" ({job['years'][0]}-{job['years'][1]})" if by_years and job["years"][0] else "")
     note = summary(best, matches) + (" NOT COMPLETE: Delcampe stopped the reading, see the log." if got["error"] else "")
     html = matches_html(label, matches, vienna(now).strftime("%d.%m.%Y %H:%M"), note, "delcampe.net")
     return 0 if sender(f"[STAMPS] {label}: {len(matches)} offer(s)", html, cfg) and not got["error"] else 1

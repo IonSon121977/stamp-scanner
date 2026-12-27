@@ -7,6 +7,7 @@ country_of_worldwide  job football (config/football_countries.json on top): titl
                       or with only the year of the Cup ("Argentina 78") is the host, not the issuing country
                       job wwf: the same without hosts, config/wwf_countries.json on top of both files
                       job wwf_delcampe: as wwf, config/delcampe_countries.json (French, Italian ... names) on top
+                      job football_delcampe: the names of wwf_delcampe, with hosts
 """
 
 import re
@@ -22,11 +23,14 @@ DELCAMPE_F = ROOT / "config" / "delcampe_countries.json"
 OTHER = "(another country)"
 _HOST_BEFORE = re.compile(
     r"(?<![^\W\d_])(?:\w*weltmeisterschaft\w*|\w*europameisterschaft\w*|WM|EM|World\s?Cup|Championships?|Euro|Coupe du Monde|"
-    r"Mundial)[\s,.:;/'’()\-]*(?:(?:of|soccer|football|fu(?:ß|ss)ball)[\s,.\-]*)?(?:(?:\d{4}|\d{2})(?!\d)[\s,.:;/'’()\-]*)?(?:in\s+)?$", re.I)
+    r"Mundial|Mondiali?|Copa (?:del )?Mundo|Championnats? du Monde|Campionat[oi] (?:del )?mondo)[\s,.:;/'’()\-]*(?:(?:of|soccer|(?:de |di )?football|fu(?:ß|ss)ball|(?:di )?calcio|(?:de )?f[uú]tbol)[\s,.\-]*)?(?:(?:\d{4}|\d{2})(?!\d)[\s,.:;/'’()\-]*)?(?:in\s+)?$", re.I)
 _CO_HOSTS = [("japan|nippon", "korea"), ("belgi|belgique", "niederl|netherl|holland"), ("österreich|austria", "schweiz|switzerl"),
              ("polen|poland", "ukrain")]
 _JOINED = re.compile(r"[\s,./&+\-–]*(?:(?:und|and|u\.)\s+)?", re.I)
 _CUP_YEAR = re.compile(r"\s*['’´`]?\s?(?:62|66|70|74|78|82|86|90|94|98)(?!\d)(?!\s?[-–])")
+
+_HOST_OF_YEAR = re.compile(r"(?:1966\s(?P<a>England)|(?:1974|2006)\s(?P<b>Germany|Deutschland|Allemagne)|1978\s(?P<c>Argentin\w+)|1982\s(?P<d>Spain|Spanien|Espagne)|"
+                           r"1990\s(?P<e>Ital\w+)|1998\s(?P<f>France|Frankreich))\s(?:FIFA\s)?(?:World\s?Cup|WM|Coupe du Monde)(?![^\W\d_])", re.I)      # "1978 Argentina World Cup, Kenya"
 
 
 @lru_cache(maxsize=None)
@@ -97,6 +101,9 @@ def _spans(text: str, patterns: list) -> list:
 
 
 def _is_host(title: str, start: int, end: int) -> bool:
+    known = _HOST_OF_YEAR.search(title)
+    if known:                                                    # then the country behind "World Cup" is not the host
+        return start == known.start(known.lastgroup)
     return _HOST_BEFORE.search(title[:start]) is not None or _CUP_YEAR.match(title, end) is not None
 
 
@@ -113,12 +120,14 @@ def _issuers(title: str, spans: list) -> list:
     return keep
 
 
-def country_of_worldwide(title: str, category_names: list, excluded, wwf=False, delcampe=False) -> set:
-    """Possible countries of a listing; empty = not clear or a country outside the list."""
+def country_of_worldwide(title: str, category_names: list, excluded, wwf=False, delcampe=False, hosts=None) -> set:
+    """Possible countries of a listing; empty = not clear or a country outside the list. hosts: titles name the host of a
+    World Cup too (None = in every job but wwf)."""
+    hosts = not wwf if hosts is None else hosts
     patterns, narrower = _worldwide((NAMES_F, FOOTBALL_F) + ((WWF_F,) if wwf else ()) + ((DELCAMPE_F,) if delcampe else ()),
                                     excluded.pattern)
     spans = _spans(title, patterns)
-    issuers = [c for _, _, c in spans] if wwf else _issuers(title, spans)
+    issuers = _issuers(title, spans) if hosts else [c for _, _, c in spans]
     by_category = {c for name in category_names for _, _, found in _spans(name, patterns) for c in found} - {OTHER}
     named = issuers or ([] if by_category else [set().union(*(c for _, _, c in spans))])
     if not named:

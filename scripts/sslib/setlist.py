@@ -227,6 +227,8 @@ def sets_job(job: dict, seen: list) -> tuple:
                                 price_share=job.get("price_share"), by_year=job.get("match_by_year", False))
     if job.get("email_max_eur"):                                 # another limit: look at everything again
         key += f":{job['email_max_eur']:g}"
+    if job.get("full_search"):                                   # another text here: once more everything online
+        key += f":{job['full_search']}"
     log.info(f"  [{job['name']}] {len(sets)} sets to look for; left out: "
              + (", ".join(f"{n} {why}" for why, n in left.most_common()) or "none"))
     search = {"category_ids": job["category_ids"], "first": key not in seen,

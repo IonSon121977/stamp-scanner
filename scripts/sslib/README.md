@@ -19,7 +19,9 @@
 | `sticker_job` | job `stickers`: search ebay.at and ebay.it, price limits, lines of the e-mail |
 | `sticker_seller` | box "Only this seller": one e-mail with everything one eBay seller has for the owner; saves nothing |
 | `delcampe_olympic` | job `olympic_delcampe`: which Olympic Games to read for the years, what was read when |
-| `delcampe_seller` | box "Only this seller" of `wwf_delcampe` and `olympic_delcampe`: one e-mail with everything one Delcampe seller has for the owner; saves nothing |
+| `delcampe_football` | job `football_delcampe`: the football categories of Delcampe; the run itself is in `delcampe_olympic` |
+| `football_titles` | football titles on Delcampe: season, kind of tournament, numbers without the word "Michel" |
+| `delcampe_seller` | box "Only this seller" of the three jobs on Delcampe: one e-mail with everything one Delcampe seller has for the owner; saves nothing |
 | `countries` | the country of a listing from its title / eBay category names; host country of a World Cup (football) |
 | `state` | e-mailed item IDs, run log (dashboard), "new since" time, once-a-day check |
 | `notify`, `html_email` | SMTP sending (same setup as Portfolio-Manager), match e-mail HTML |
