@@ -1,10 +1,11 @@
 {
  "_note": "Job wwf_delcampe: French, Italian, Spanish, Dutch and Portuguese country names and the spelling mistakes seen on Delcampe, on top of the files of job wwf. * at the end = word starts with.",
  "names": {
+  "Andorra (French)": ["Andorra -Franc", "Andorra - Franc", "Andorra-Franc"],
   "Afghanistan": ["Afganistan", "Afganistán"],
   "Aitutaki": ["Aitatuki", "Aiuturaki"],
   "Albania": ["Albanië"],
-  "Algeria": ["Argelia", "Algerije"],
+  "Algeria": ["Argelia", "Algerije", "DZ"],
   "Antigua": ["Antigua et Barbuda", "Antigua e Barbuda", "Antigua y Barbuda", "Antigua en Barbuda", "Antigua/Barbuda", "Antiqua", "Antiqua & Barbuda"],
   "Argentina": ["Argentinië"],
   "Armenia": ["Armenië", "Armenie", "Armenian"],
@@ -75,7 +76,7 @@
   "Ivory Coast": ["Cote d' Ivoire", "Côte d' Ivoire", "Costa d'Avorio", "Costa de Marfil", "Ivoorkust", "Cote-d'Ivoire", "Côte-d'Ivoire"],
   "Jamaica": ["Jamaïque", "Jamaique", "Giamaica"],
   "Jordan": ["Giordania", "Jordania", "Jordanië"],
-  "Kazakhstan": ["Kazakistan", "Kazajistan", "Kazajstán", "Kazachstan"],
+  "Kazakhstan": ["Kazajst*", "Kazakistan", "Kazajistan", "Kazajstán", "Kazachstan"],
   "Kiribati": ["Kiribiti"],
   "Kyrgyzstan": ["Kirghizistan", "Kirghizstan", "Kirghizie", "Kirghisistan", "Kirguistán", "Kirguistan", "Kirgizië", "Kirgizistan", "Kirgizstan", "Kyrgyz*", "Kirghizia", "Kirghistan", "Kyrgestan", "Kyrgizstan", "Kyrgistan"],
   "Laos": ["Lao"],
