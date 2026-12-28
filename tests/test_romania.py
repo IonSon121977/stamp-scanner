@@ -188,3 +188,74 @@ def test_every_row_of_the_real_list_is_found_by_a_title_of_its_own():
         title = f"Rumänien {number} {e.kind if e.kind == 'Kleinbogen' else ''} postfrisch"
         assert e in [x for x, _ in match_listing(title, e.max_eur, entries, [], WORDS)], title
     assert len({(e.michel, e.kind) for e in entries}) == len(entries), "a row is twice in the list"
+
+
+# -- wrong matches of the first run on eBay (owner, 28 Dec 2026) ----------------------------------
+EFIRO = Entry("Romania", "Block 1", 1, 1, "Block", "", "", "EFIRO", 90.0, 15.0, "list", year=1932)
+
+
+def test_block_of_four_and_a_label_is_not_block_1(with_list):
+    items = [listing(1, "Romania 1975 painting by Claude Monet. Block 4+1 #2468 MNH Free Shipping", 3), listing(2, "Romania 1932 Mi Block 1 MNH", 3)]
+    html = with_list([EFIRO], items)[1][0][1]
+    assert "itm/2" in html and "itm/1" not in html
+
+
+def test_seven_values_are_not_block_7(with_list):
+    seven = Entry("Romania", "BL7", 7, 7, "Block", "", "", "Colita Centenarul", 10.0, 3.0, "list")          # no year: the words alone must do it
+    title = "Rumänien kpl 4er Block 7 Werte Mich. Nr. 4836-4842 von 1992 Postfrisch ."
+    assert with_list([seven], [listing(1, title, 2)])[1] == []
+
+
+@pytest.mark.parametrize("text", ["Block 4+1", "Block 4 + 1 Label", "Block 1+1", "Bl. 1 Leu", "Block 1 L", "Block 1 stamp", "Block 1 Marke", "Bloc 1 timbre", "4er Block 1 Wert", "Block 1 v"])
+def test_quantity_or_value_is_not_a_block_number(text):
+    assert hits(f"Rumänien {text} **", 1, EFIRO) == []
+
+
+@pytest.mark.parametrize("text", ["Block 1", "Block 1+2", "Block 1 + 3 + 5", "Block 1, 5", "Block 1 Lenin", "Bl.1 EFIRO", "Block 1 Block", "Block 5, 1", "Block 1+stamps", "Block 1 Stamp Day",
+                                  "Mi. Bl. nr. 1 stamps", "Michel Block 1 L", "Mi Block 5+1", "Mi. Nr. Block 1 L", "Block 1 V. Tepes"])
+def test_block_numbers_are_still_read(text):
+    assert hits(f"Rumänien {text} **", 1, EFIRO) == ["Block 1"]
+
+
+@pytest.mark.parametrize("title, found", [("1932 Block 1", True), ("1933 Block 1", True), ("1931 Block 1", True), ("Mi. Block 1", True), ("1932 und 1975 Block 1", True),
+                                          ("1975 Block 1", False), ("1934 Block 1", False), ("1930 Block 1", False)])
+def test_a_title_with_only_another_year_is_another_stamp(with_list, title, found):
+    assert bool(with_list([EFIRO], [listing(1, f"Rumänien {title} **", 3)])[1]) is found
+
+
+def test_a_michel_number_after_a_plus_may_be_smaller():
+    assert hits("Rumänien Mi. 320-328 + 303-307 **", 1, OLD) == ["303-307"]
+
+
+@pytest.mark.parametrize("title, found", [
+    ("Rumänien Ungarn CLUJ HARVESTER 35 ORIGINAL MNH OG Block 1", False), ("Rumänien Block 1 Familie Milano **", False), ("Rumänien Block 1 Miami **", False),
+    ("Rumänien Mi 449 Block 1 **", True), ("Rumänien MiNr. Block 1 **", True), ("Rumänien Michel Block 1 **", True), ("Rumänien Block 1 Mich. **", True), ("Rumänien Block 1 1932 **", True)])
+def test_only_block_and_a_number_needs_michel_or_a_year(with_list, title, found):
+    assert bool(with_list([EFIRO], [listing(1, title, 3)])[1]) is found
+
+
+def test_a_set_never_needs_a_year(with_list):
+    assert with_list([OLD], [listing(1, "Rumänien MiNo.303-307 **", 3)])[1]
+
+
+def test_the_harvester_of_the_owner_is_not_block_10(with_list):
+    straja = Entry("Romania", "BL10", 10, 10, "Block", "", "", "Colita Straja Tarii", 25.0, 6.0, "list", year=1940)
+    assert with_list([straja], [listing(1, "Rumänien Ungarn 1919 CLUJ HARVESTER 35 ORIGINAL MNH OG Block 10", 3)])[1] == []
+
+
+def test_no_year_in_the_list_no_check(with_list):
+    assert with_list([OLD], [listing(1, "Rumänien 1975 Mi.303-307 **", 3)])[1]
+
+
+def test_the_michel_number_is_not_read_as_the_year(with_list):
+    e = Entry("Romania", "1827-1832", 1827, 1832, "", "", "", "Scriitori", 9.0, 3.0, "list", year=1960)
+    assert with_list([e], [listing(1, "Rumänien Mi.Nr. 1827-1832 **", 3)])[1]
+
+
+def test_year_round_trip(tmp_path):
+    write_csv([EFIRO, OLD], tmp_path / "y.csv")
+    assert load_csv(tmp_path / "y.csv") == [EFIRO, OLD]
+
+
+def test_years_of_the_real_list_can_be_read():
+    assert all(e.year is None or 1858 <= e.year <= 2100 for e in load_csv(ROOT / "data" / "wantlist" / "romania.csv"))

@@ -12,7 +12,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 def _no_real_state_files(tmp_path, monkeypatch):
     """Tests must never write data/sent_items.json, data/catalogue/, docs/data/runs.json,
     docs/data/health.json or docs/data/catalogue.json."""
-    from sslib import catalogue, delcampe_football, delcampe_olympic, health, newer, state
+    from sslib import catalogue, delcampe_football, delcampe_olympic, delcampe_romania, health, newer, state
     monkeypatch.setattr(catalogue, "CATALOGUE_DIR", tmp_path / "catalogue")
     monkeypatch.setattr(catalogue, "SUMMARY_F", tmp_path / "catalogue.json")
     monkeypatch.setattr(newer, "OWNED_DIR", tmp_path / "owned")
@@ -20,6 +20,7 @@ def _no_real_state_files(tmp_path, monkeypatch):
     monkeypatch.setattr(state, "RUNS_F", tmp_path / "runs.json")
     monkeypatch.setattr(delcampe_olympic, "READ_F", tmp_path / "olympic_delcampe.json")
     monkeypatch.setattr(delcampe_football, "READ_F", tmp_path / "football_delcampe.json")
+    monkeypatch.setattr(delcampe_romania, "READ_F", tmp_path / "romania_delcampe.json")
     monkeypatch.setattr(health, "HEALTH_F", tmp_path / "health.json")
 
 
@@ -57,7 +58,8 @@ def _fixed_lists_in_whole_runs(tmp_path, monkeypatch):
     for name, rows in FIXED_LISTS.items():
         (folder / f"{name}.csv").write_text(SET_HEAD + rows, encoding="utf-8")
     (folder / "stickers.csv").write_text(FIXED_STICKERS, encoding="utf-8")
-    write_csv(import_excel(FIXTURES / "romania_sample.xls", "Romania")[0], folder / "romania.csv")
+    for name in ("romania", "romania_delcampe"):
+        write_csv(import_excel(FIXTURES / "romania_sample.xls", "Romania")[0], folder / f"{name}.csv")
     (folder / "collection.csv").write_text("country;michel;perforation\n", encoding="utf-8")
     monkeypatch.setattr(setlist, "COLLECTION_F", folder / "collection.csv")
 
