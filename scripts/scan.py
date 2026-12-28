@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from sslib.catalogue import save_summary  # noqa: E402
 from sslib.core import load_config, log, now_utc, vienna  # noqa: E402
-from sslib.ebay_api import EbayError, get_token, search_new  # noqa: E402
+from sslib.ebay_api import ALL_OFFERS, EbayError, get_token, search_new  # noqa: E402
 from sslib.health import (drop_removed_scopes, job_issues, mark_alerted, notify_issues,  # noqa: E402
                           update_health)
 from sslib.html_email import matches_html  # noqa: E402
@@ -119,10 +119,11 @@ def main(now=None, env=None, session=None, sender=None) -> int:
 
     failed, problems = False, []
     for job in jobs:
-        def search(q, category, cutoff, _job=job["name"], _pages=job.get("max_pages", cfg["max_pages"])):
+        def search(q, category, cutoff, _job=job["name"], _pages=job.get("max_pages", cfg["max_pages"]),
+                   _more={"filter": ALL_OFFERS} if job.get("auctions") else {}):
             if token_error:
                 raise EbayError(token_error)
-            return search_new(token, q, category, dict(cfg, max_pages=_pages), cutoff, session, _job)
+            return search_new(token, q, category, dict(cfg, max_pages=_pages, **_more), cutoff, session, _job)
         source = session if job["type"] in NO_EBAY else Ebay(token, token_error, cfg, session) if job["type"] == "stickers" else search
         again = env.get("SEND_AGAIN") == "1" and job["type"] in ONLY_BY_NAME
         if job["type"] in BY_YEARS:

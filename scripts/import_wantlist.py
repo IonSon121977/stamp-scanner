@@ -2,7 +2,7 @@
 
     python scripts/import_wantlist.py LIST.xls --country Romania
 
-The CSV of that country is replaced completely. Rows that cannot be used are printed with the
+The CSV of that country is replaced completely: do not use it for romania.csv, which has corrections and rows the Excel does not have. Rows that cannot be used are printed with the
 reason. (The sample list has no country inside, so the country is given here; when the real
 files carry it, the importer will read it from the file.)
 """
