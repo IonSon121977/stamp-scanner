@@ -457,6 +457,37 @@
         "Zagreb", "Cakovec", "Čakovec", "Vrbovec", "MC", "Qualifying match*", "Qualifying round*", "Croatia vs", "Prospectus*", "Prospekt*", "Volante", "Sticker*", "Figurina", "Figurine", "Panini", "Trading card*"]
     },
     {
+      "name": "romania_delcampe",
+      "label": "Romania on Delcampe",
+      "type": "delcampe_romania",
+      "theme_name": "Romania",
+      "wantlist": "data/wantlist/romania.csv",
+      "words_from": "wwf_delcampe",
+      "category": "/en_GB/collectables/stamps/",
+      "categories": [
+        {"path": "romania-1918-1948-ferdinand-charles-ii-michael/unused-stamps", "years": [1918, 1948]},
+        {"path": "romania-1948-republics/unused-stamps", "years": [1948, 1960]},
+        {"path": "romania-1948-republics/unused-stamps-1", "years": [1961, 1970]},
+        {"path": "romania-1948-republics/unused-stamps-2", "years": [1971, 1980]},
+        {"path": "romania-1948-republics/unused-stamps-3", "years": [1981, 1990]},
+        {"path": "romania-1948-republics/unused-stamps-6", "years": [2011, 2020]},
+        {"path": "romania/1948-republics/2021/unused-stamps", "years": [2021, 2030]},
+        {"path": "romania-airmail/unused-stamps"},
+        {"path": "romania/blocks-sheetlets"},
+        {"path": "romania/other-unclassified"},
+        {"path": "romania/1948-republics/other-unclassified", "years": [1948, 2030]}
+      ],
+      "seller_category": "/en_GB/collectables/stamps/romania/search",
+      "page_size": 480,
+      "pause_seconds": 5,
+      "keep_sent_days": 1000,
+      "per_set": 3,
+      "per_unsure": 1,
+      "hinged_words": ["charnière*", "charniere*", "trace*", "linguell*", "traccia", "tracce", "fijasello*", "charnela*", "scharnier*", "plakker*", "hinge*", "LH", "VLH", "MVLH", "MLH*"],
+      "no_gum_words": ["ohne Gummi", "o. G.", "without gum", "no gum", "sans gomme", "senza gomma", "sin goma", "zonder gom", "NGAI"],
+      "mint_words": ["neuf*", "nuovo", "nuovi", "nuevo*", "unused", "postfris", "XX", "OG", "MLH*", "LH", "VLH", "MVLH", "LHM", "hinged"]
+    },
+    {
       "name": "stickers",
       "label": "Panini stickers",
       "type": "stickers",
