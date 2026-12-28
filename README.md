@@ -20,6 +20,7 @@ own e-mail, log and "Run workflow" button.
 | `wwf_delcampe` | not eBay: delcampe.net, W.W.F. > Unused stamps | the 3 cheapest offers for each set of the same list | the same |
 | `olympic_delcampe` | not eBay: delcampe.net, Olympic Games | the 3 cheapest complete offers for each set of `data/olympic/europe.csv`; by years, one seller or everything | as `olympic` |
 | `football_delcampe` | not eBay: delcampe.net, Soccer | the same for each set of `data/football/world.csv` | as `football`, never over 6 € |
+| `romania_delcampe` | not eBay: delcampe.net, 11 Romania categories | the 3 cheapest offers for each set of the Romania want list | as `romania` |
 | `stickers` | ebay.at 9831 Sammelbilder & Sammelsticker, **ebay.it** 141755 Album sportivi e figurine | Panini stickers you miss: Euro 84, Mexico 86, Italia 90 (`data/stickers/panini.csv`) | see below |
 
 Every search asks eBay only for mint listings: the words `(postfrisch, MNH, mint, ungebraucht)`
@@ -48,6 +49,9 @@ developer account. The one exception is Delcampe's WWF category, see below.
    lots. Spellings: `303-307`, `303/307`, `303-07`, `303 bis 307`, lists `303-307, 320-328`.
 4. Variant letter (X/Y, A/B, x) must be the same; `Kleinbogen` and `Zf` / Zierfeld must be in the
    title exactly when the entry has them; Block entries match only Block references.
+   Not a block number: `Block 4+1` (four stamps and a label), `Block 7 Werte`, `Block 4 stamps`, `Block 10 LEI`, unless "Michel" stands before it.
+   The year: when the title names years, one must be the row's `year` or one year beside it; else it is another stamp.
+   Only `Block 10`, without "Michel" and without a year in the title, is left out: mostly it means ten stamps.
 5. Price in EUR (current bid for auctions) at or under the entry's max price. Shipping is ignored. An auction is
    e-mailed once, with the price at that moment: it can still go up.
 
@@ -201,6 +205,15 @@ Same list and max prices as the job `football` (nothing over 6 €), same boxes 
 - "number ... in the title, the catalogue is not named": the number of your list is there, but the seller does not say Michel. Check the picture.
 - Sets about a club or a person (Juventus, Mazzola) need the name in the title. "Juventus 2014/15" is read as champion of 2015.
 
+## The Romania list on Delcampe (job `romania_delcampe`)
+
+Same list and max prices as the job `romania`; on request only. It reads the unused stamps of your periods, airmail, blocks and the unclassified ones.
+- **First run:** everything, about 15 minutes. **Later runs:** only the offers added since then. After a change of a number or max price in the list: everything once more.
+- Per set: the 3 cheapest offers with the Michel number, and the cheapest one that only has the number ("the catalogue is not named: check the picture"; the year must be right).
+- With hinge is fine, as on eBay; the e-mail says "with hinge" when the title does. Left out: used, covers, without gum `(*)`, lots, proofs, other catalogues (`YT Bloc 117`).
+- **French titles without "Michel"** are left out: they mostly use Yvert numbers. Titles without any number are not found: about three of four on Delcampe.
+- **Only this seller** and **Send everything again**: as in the other Delcampe jobs. A price that went down is only seen with "Send everything again".
+
 ## Panini stickers (job `stickers`, `data/stickers/panini.csv`)
 
 Every day on ebay.at and ebay.it (there only offers located in Italy). The list has all 1,133 stickers of the three albums.
@@ -251,7 +264,7 @@ note) or `Michel catalogue`. Empty = none found.
 
 **Do not import the Romania Excel again:** `romania.csv` has corrections and the sets of 2011-2022, which would be lost. Edit the CSV on GitHub instead:
 `michel`, `from`, `to` (the numbers) and `max_eur` are used for the search; `kind` = `Block` for a block; `nominal_ron` = face value of a new set;
-`check` = your remark, shown in the e-mail (empty it when you have confirmed the number). To stop looking for a set, delete its row.
+`year` = year of issue (empty = not checked); `check` = your remark, shown in the e-mail (empty it when you have confirmed the number). To stop looking for a set, delete its row.
 
 The country's CSV is replaced completely. Max price per row: the "Max Price to buy" column;
 if empty, the Michel price when it is under 2 EUR; otherwise 25 % of the Michel price.

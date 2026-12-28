@@ -10,8 +10,9 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 - **Only `romania` (09:05) and `stickers` (09:40) are scheduled.** **All other jobs run on request only** (owner, 24 Dec 2026): their `schedule` is commented
   out, "Run workflow" starts them. To schedule one again: remove the `# ` in the workflow file (and update `ON_REQUEST` in
   `tests/test_project.py`). Do not start more than two at once: GitHub keeps one waiting run per concurrency group and cancels it for a newer one.
-- **Last confirmed upload:** 27 Dec 2026, everything up to update 8 (job `football_delcampe`, "Colombia"). The next zips hold only what changed after that.
-- **Built 28 Dec 2026, zip delivered:** `romania`: new list, auctions, everything online after a change of the list (§5). Not run on GitHub yet.
+- **Last confirmed upload:** 28 Dec 2026, everything up to the Romania update (new list, auctions, everything online after a change of the list, §5). The next zips hold only what changed after that.
+- **Built 28 Dec 2026 after the first run on eBay, zip delivered:** three wrong matches the owner found ("Block 4+1", "Block 7 Werte", "... MNH OG Block 10"): quantities and values are no block numbers (all jobs), and column `year` in `romania.csv` (one year of tolerance).
+- **Built 28 Dec 2026, zip delivered (with the fix above):** job `romania_delcampe` (§5i). Not run on GitHub yet.
 - **Built 26 Dec 2026, zip delivered:** job `football_delcampe` (§5h), "Colombia" added for the football jobs (§5c), "obliteré" for the Delcampe jobs.
 - **In progress:** the owner is loading album photos into `data/collection/my_collection.csv` (§5a).
 - **Job `olympic` (§5b):** first real run on 23 Dec 2026: 37,477 listings, 761 matches, no errors, e-mail sent.
@@ -72,6 +73,7 @@ search the offers of others.
 | `wwf_delcampe` | `delcampe` | **delcampe.net**, category W.W.F. > Unused stamps, read page by page (no eBay) | the 3 cheapest offers of each set of `data/wwf/wwf.csv`, same max prices (§5e). Runs only when named in `JOB` |
 | `olympic_delcampe` | `delcampe_olympic` | **delcampe.net**, one category for each Olympic Games (no eBay) | sets of `data/olympic/europe.csv`, by years, one seller, or everything new (§5g). On request; runs only when named in `JOB` |
 | `football_delcampe` | `delcampe_football` | **delcampe.net**, one category for each World Cup and the general football ones (no eBay) | sets of `data/football/world.csv`, as `olympic_delcampe`, never over 6 € (§5h). On request; runs only when named in `JOB` |
+| `romania_delcampe` | `delcampe_romania` | **delcampe.net**, 11 Romania categories (no eBay) | sets of `data/wantlist/romania.csv`, same max prices (§5i). On request; runs only when named in `JOB` |
 | `stickers` | `stickers` | **ebay.at 9831** and **ebay.it 141755** (located in Italy), 24 searches each, all offers online every day | missing Panini stickers of `data/stickers/panini.csv` (§5f). Daily; runs only when named in `JOB` |
 
 - A former `europe` job (category 4742, ≤ 5 €, 100 cheapest) was **removed at the owner's request**; the
@@ -131,6 +133,8 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
   - LP 2035, 2044a, 2046a: the owner's RON values look like shop prices (face values 21.90, 14.50, 14.50).
 - **Auctions** (owner, 28 Dec 2026): `"auctions": true` in the config, only `romania`. eBay's documentation: without the filter `buyingOptions` only offers with a fixed price are returned.
   The current bid counts; an auction is e-mailed once.
+- **Year check** (28 Dec 2026): column `year`, from the year headings of the owner's Excel; compared with about 18,000 Delcampe titles: 72 rows seen, all right within one year.
+  A title with only "Block 10", without Michel and without a year, is left out (owner, 28 Dec 2026; `only_block`).
 - **After a change** of a number or max price in the list, the next run looks at everything online once (`wantlist_job`, key in `runs.json`), at most the newest 10,000
   listings; the e-mail and the log say NOT COMPLETE when eBay has more.
 - The importer, for other lists: `python scripts/import_wantlist.py LIST.xls --country NAME` (replaces the file completely;
@@ -368,6 +372,15 @@ titles, `docs/data/football_delcampe.json` what was read when (bot state, never 
   whole list with an offer. "Other & unclassified" was not complete. Left out on purpose: "Croatia Zagreb ..." with the name of a match (77 offers, probably postmarks, not confirmed).
 - **Not run on GitHub yet.** The first "everything" run reads about 73,000 offers less the two categories never read.
 
+## 5i. Job `romania_delcampe` (built 28 Dec 2026)
+
+Owner: "the same job for Delcampe", on request. `scripts/sslib/delcampe_romania.py`; categories with their years in the config; words of `wwf_delcampe` (`words_from`), but hinged is fine (`hinged_words`).
+`docs/data/romania_delcampe.json` = what was read when, for which list (bot state, never in a zip).
+- **Tried on real offers** (28 Dec 2026, from the build session, approximate exchange rates): 48,805 offers on 106 pages in about 15 minutes, no block; 54 of the 178 rows had an offer at or under the
+  max price before French titles were left out. Filters `started_days` and `seller_ids[]` (`.../stamps/romania/search`, robots.txt allows it) work.
+- About one title in four or five has a Michel number. Country + year is not used: too many sets a year.
+- Without the word Michel, French titles were Yvert numbers in 3 of 4 cases ("Roumanie 1972 BL 100 Sauvez Venise"), so they are left out (`_FRENCH`).
+
 ## 6. Files
 
 | path | what |
@@ -391,6 +404,7 @@ titles, `docs/data/football_delcampe.json` what was read when (bot state, never 
 | `.github/workflows/scan_stickers.yml` | job `stickers`: daily 09:40 Vienna, same pattern as `scan_romania.yml` |
 | `.github/workflows/scan_olympic_delcampe.yml` | job `olympic_delcampe`: boxes years, seller, send again; no eBay secrets; up to 140 minutes |
 | `.github/workflows/scan_football_delcampe.yml` | job `football_delcampe`: the same boxes and limits |
+| `.github/workflows/scan_romania_delcampe.yml` | job `romania_delcampe`: boxes seller, send again; no eBay secrets; up to 60 minutes |
 | `.github/workflows/tests.yml` | pytest on push |
 
 Secrets: `EBAY_CLIENT_ID` (Production App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EMAIL_FROM`,
@@ -427,12 +441,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 981 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 1097 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` on 28 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` and 62 for `romania_delcampe` on 28 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.
