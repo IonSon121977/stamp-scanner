@@ -226,6 +226,8 @@
       "label": "Romania",
       "type": "wantlist",
       "wantlist": "data/wantlist/romania.csv",
+      "auctions": true,
+      "max_pages": 50,
       "searches": [
         {
           "category_ids": "47169",
