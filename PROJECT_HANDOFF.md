@@ -5,12 +5,13 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 
 ---
 
-## 0. Where things stand (26 Dec 2026)
+## 0. Where things stand (28 Dec 2026)
 
 - **Only `romania` (09:05) and `stickers` (09:40) are scheduled.** **All other jobs run on request only** (owner, 24 Dec 2026): their `schedule` is commented
   out, "Run workflow" starts them. To schedule one again: remove the `# ` in the workflow file (and update `ON_REQUEST` in
   `tests/test_project.py`). Do not start more than two at once: GitHub keeps one waiting run per concurrency group and cancels it for a newer one.
-- **Last confirmed upload:** 25 Dec 2026, everything up to the seller boxes (update 7). The next zips hold only what changed after that.
+- **Last confirmed upload:** 27 Dec 2026, everything up to update 8 (job `football_delcampe`, "Colombia"). The next zips hold only what changed after that.
+- **Built 28 Dec 2026, zip delivered:** `romania`: new list, auctions, everything online after a change of the list (§5). Not run on GitHub yet.
 - **Built 26 Dec 2026, zip delivered:** job `football_delcampe` (§5h), "Colombia" added for the football jobs (§5c), "obliteré" for the Delcampe jobs.
 - **In progress:** the owner is loading album photos into `data/collection/my_collection.csv` (§5a).
 - **Job `olympic` (§5b):** first real run on 23 Dec 2026: 37,477 listings, 761 matches, no errors, e-mail sent.
@@ -120,8 +121,19 @@ listing can be in two jobs' e-mails, once each. A failed e-mail is retried next 
 
 ## 5. Want lists (owner's data, read only)
 
-- `data/wantlist/romania.csv` — made from the owner's Excel with
-  `python scripts/import_wantlist.py LIST.xls --country Romania` (replaces the file completely;
+- `data/wantlist/romania.csv` — 178 rows, made on 28 Dec 2026 from the owner's Excel (3 sheets) **and corrected: do not import the Excel again**, it would bring back
+  typing mistakes and drop the sets since 2011 (its third sheet has no Michel numbers, only Romfilatelia "LP" numbers). Edit the CSV. Facts:
+  - Sheet 1 (94 rows) and 2 (32): the owner's max prices. Corrected: 1840-1841, 3083-3102 (was 3983-3102), 3933-3938. Left out, no usable number: Osaka block, UTC congress, `KB 4x2638`.
+  - Sheet 3 (2011-2022, 50 sets): `nominal_ron` = face value, max price = the owner's EUR value (17 % of the RON value, at least 1 €). Numbers: romaniastamps.com up to 2015,
+    later ones from dealers and eBay titles. Column `check`: 7 numbers worked out from the sets before and after them, Block 607 and 3083-3102 not confirmed; the e-mail shows it.
+  - Left out: the 8 sheets of 8 stamps (owner does not want them); LP 2386 Order of Malta 2022 (number not found, between 8088 and 8092). Of LP 2396a only the four stamps are in the list, the number of the block is not known.
+  - `Block 624` and `Block 896` have two types: one row for one of them (half the price), one for both (`I+II` must be in the title).
+  - LP 2035, 2044a, 2046a: the owner's RON values look like shop prices (face values 21.90, 14.50, 14.50).
+- **Auctions** (owner, 28 Dec 2026): `"auctions": true` in the config, only `romania`. eBay's documentation: without the filter `buyingOptions` only offers with a fixed price are returned.
+  The current bid counts; an auction is e-mailed once.
+- **After a change** of a number or max price in the list, the next run looks at everything online once (`wantlist_job`, key in `runs.json`), at most the newest 10,000
+  listings; the e-mail and the log say NOT COMPLETE when eBay has more.
+- The importer, for other lists: `python scripts/import_wantlist.py LIST.xls --country NAME` (replaces the file completely;
   the sample Excel is `tests/fixtures/romania_sample.xls`; the tests use that Excel, not the CSV).
 - `data/catalogue/<country>.csv` — columns `michel;year;title;price;michel_price;max_price;wanted`
   (**always fill in `year` when adding rows**, the owner asked for it; look it up if not on the page)
@@ -317,7 +329,7 @@ Facts: the list comes from the owner's album photos (have / missing) and the ahe
 stickers the owner has may still contain some). Euro 84 posters 9-17: names from listings, less certain. 258 / 427 / 448 stickers; other editions
 (for example 345 stickers for Italia 90) have other numbers: the name check catches them only when a name is in the title.
 - Every run reads all offers (no cutoff), so lower prices are seen; `sent_items.json` keeps offers out that were e-mailed, as long as they are online.
-- The filter `buyingOptions` asks for auctions too. **The other eBay jobs do not send it; eBay may then leave out pure auctions** (not verified).
+- The filter `buyingOptions` asks for auctions too. **The other eBay jobs do not send it; eBay then leaves out auctions without a fixed price** (its documentation, 28 Dec 2026), except `romania` since 28 Dec 2026.
 - First real run 24 Dec 2026: 14,501 offers, 604 matches, no error: categories, filters and description call work. The owner found 4 wrong ones from the
   "France 84" and "Euro 84" searches. Now Euro / EM / Europei must stand at the year, another tournament's year leaves the offer out, card brands and
   autographs are excluded, titles with only a number have their own section, `max_pages` is 50 (one search had 5,670 offers).
@@ -405,7 +417,7 @@ reply logged.
   Croatian post (Mostar) listings with other Michel numbers (possible false matches; the e-mail
   shows the title).
 - **Known limit:** the first run reads at most 10 pages × 200 newest listings per search (offset
-  limit of the Browse API around 10,000 — not verified). For `romania` and `motifs`, older listings beyond
+  limit of the Browse API around 10,000 — not verified). For `motifs`, older listings beyond
   that are never checked. `wanted` searches each new row once by its number in all listings online.
 - The last full zip reset the state files (harmless then: nothing had been sent); never again.
 - eBay developer account: production keyset needs the marketplace account-deletion exemption
@@ -415,12 +427,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 952 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 981 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` on 28 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

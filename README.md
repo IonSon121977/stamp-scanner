@@ -10,7 +10,7 @@ own e-mail, log and "Run workflow" button.
 
 | job | ebay.at category | what | limit |
 |---|---|---|---|
-| `romania` | 47169 Briefmarken aus Rumänien | sets on the Romania want list, at or under their max price | - |
+| `romania` | 47169 Briefmarken aus Rumänien, **auctions too** | sets on the Romania want list, at or under their max price | - |
 | `motifs` | 139790 Fußball motifs, 162069 Olympic Games motifs | mint sets ≤ 5 €, no mass-issue countries | 50 cheapest per theme |
 | `wanted` | each country's own category (`config/countries.json`), one search per country with wanted rows | rows marked wanted in the country lists | - |
 | `newer` | category of each country with `after_year` | football and Olympic mint sets issued after that year, minus the ones you own | ≤ 5 € |
@@ -38,7 +38,8 @@ developer account. The one exception is Delcampe's WWF category, see below.
 
 1. Searches the Romania stamps category of ebay.at for the mint words, newest first. Only
    listings created since the last successful run are checked (1 hour overlap); listings already
-   e-mailed are skipped. The first run checks up to 2,000 listings per search.
+   e-mailed are skipped. **After you change a number or max price in the list**, the next run checks everything online
+   once (at most the newest 10,000 listings; the e-mail says NOT COMPLETE when there are more).
 2. The title must have a mint word (`**`, `*`, postfrisch, MNH, ungebraucht, Falz, ...) and no
    used / cover word (gestempelt, used, `o`, FDC, Brief, ...). The country is not checked in the
    title: the category decides it.
@@ -47,10 +48,12 @@ developer account. The one exception is Delcampe's WWF category, see below.
    lots. Spellings: `303-307`, `303/307`, `303-07`, `303 bis 307`, lists `303-307, 320-328`.
 4. Variant letter (X/Y, A/B, x) must be the same; `Kleinbogen` and `Zf` / Zierfeld must be in the
    title exactly when the entry has them; Block entries match only Block references.
-5. Price in EUR (current bid for auctions) at or under the entry's max price. Shipping is ignored.
+5. Price in EUR (current bid for auctions) at or under the entry's max price. Shipping is ignored. An auction is
+   e-mailed once, with the price at that moment: it can still go up.
 
 The e-mail shows title, price, auction / buy-it-now, end time, the link, and **why** it matched
-(list entry, **the Michel price from your list**, max price, the text found in the title).
+(list entry, **the Michel price from your list** or the nominal value in RON for sets since 2011, max price, the text found in
+the title). `CHECK:` = the Michel number of this row is not confirmed: compare the picture.
 
 **Not found:** listings without a Michel number in the title, numbers without a Michel marker
 (could be a year or price), titles without a mint word.
@@ -245,6 +248,10 @@ note) or `Michel catalogue`. Empty = none found.
 `data/wantlist/romania.csv` (`;`-separated, opens in Excel), made from the owner's Excel list:
 
     python scripts/import_wantlist.py LIST.xls --country Romania
+
+**Do not import the Romania Excel again:** `romania.csv` has corrections and the sets of 2011-2022, which would be lost. Edit the CSV on GitHub instead:
+`michel`, `from`, `to` (the numbers) and `max_eur` are used for the search; `kind` = `Block` for a block; `nominal_ron` = face value of a new set;
+`check` = your remark, shown in the e-mail (empty it when you have confirmed the number). To stop looking for a set, delete its row.
 
 The country's CSV is replaced completely. Max price per row: the "Max Price to buy" column;
 if empty, the Michel price when it is under 2 EUR; otherwise 25 % of the Michel price.
