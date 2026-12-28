@@ -610,7 +610,21 @@
           "error": ""
         }
       ]
+    },
+    "romania_delcampe": {
+      "label": "Romania on Delcampe",
+      "runs": [
+        {
+          "started": "2026-12-28T22:52:50+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 178,
+          "checked": 47813,
+          "matches": 91,
+          "error": ""
+        }
+      ]
     }
   },
-  "updated": "2026-12-28T22:20:11+00:00"
+  "updated": "2026-12-28T22:52:50+00:00"
 }
