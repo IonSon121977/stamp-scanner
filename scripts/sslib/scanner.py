@@ -1,6 +1,6 @@
 """scanner.py -- one job: search eBay, drop listings already e-mailed, match the rest.
 
-Ten kinds of job (config "type"):
+Eleven kinds of job (config "type"):
   wantlist          -- match Michel numbers against the owner's list (matching.py)
   theme             -- mint sets of a theme, max price, cheapest first (theme.py)
   catalogue_wanted  -- the rows marked wanted in the owner's country lists (read only), searched
@@ -10,12 +10,14 @@ Ten kinds of job (config "type"):
   delcampe          -- the cheapest Delcampe offers for the sets of a list: job wwf_delcampe (offers.py), no eBay
   delcampe_olympic  -- the same for the Olympic list, by years: job olympic_delcampe (delcampe_olympic.py), no eBay
   delcampe_football -- the same for the football list: job football_delcampe (delcampe_football.py), no eBay
+  delcampe_romania  -- the Romania want list on Delcampe: job romania_delcampe (delcampe_romania.py), no eBay
   stickers          -- missing Panini stickers on ebay.at and ebay.it: job stickers (sticker_job.py)
 """
 
 import hashlib
+import re
 
-from .core import ROOT, log
+from .core import ROOT, log, now_utc
 from .ebay_api import EbayError
 from .matching import Words, compile_words, match_listing, used_re, word_re
 from .wantlist import load_csv
@@ -74,12 +76,17 @@ def listing_row(item: dict, price, hits: list, theme=None) -> dict:
             "url": item.get("itemWebUrl", ""), "hits": hits}
 
 
+def list_key(entries: list, *more) -> str:
+    """Changes when a number or max price of the want list is changed, not with the order or a description."""
+    rows = sorted(f"{e.michel}|{e.kind}|{e.max_eur:.2f}" for e in entries)
+    return "list:" + hashlib.sha256("\n".join([*map(str, more), *rows]).encode()).hexdigest()[:12]
+
+
 def wantlist_job(job: dict, search) -> tuple:
     """-> (job, search, entries, state keys, searches that eBay cut short). When a number or max price of the list was
     changed since the last run (or auctions were switched on), everything online is searched once more, else only new listings."""
     entries, short = load_csv(ROOT / job["wantlist"]), []
-    rows = sorted(f"{e.michel}|{e.kind}|{e.max_eur:.2f}" for e in entries)
-    key = "list:" + hashlib.sha256("\n".join([str(job.get("auctions", False)), *rows]).encode()).hexdigest()[:12]
+    key = list_key(entries, job.get("auctions", False))
     first = key not in job.get("seen", [])
     log.info(f"  [{job['name']}] {len(entries)} sets to look for; " + ("the list was changed: everything online" if first else "new listings only"))
 
@@ -101,16 +108,40 @@ def value_text(e) -> str:
     return f"nominal {e.nominal_ron:.2f} RON" if e.nominal_ron is not None else michel_eur(e)
 
 
+def year_fits(e, years: list) -> bool:
+    """A title may be one year off; without a year in the title or in the list there is nothing to compare."""
+    return not e.year or not years or any(abs(y - e.year) <= 1 for y in years)
+
+
+_MICHEL_WORD = re.compile(r"(?<![^\W\d_])mi(?:ch(?:el)?)?(?:nr)?(?![^\W\d_])", re.I)
+
+
+def only_block(e, title: str, years: list) -> bool:
+    """"... MNH OG Block 10" with neither "Michel" nor a year: mostly ten stamps, not Block 10 (owner, 28 Dec 2026: leave out)."""
+    return e.kind == "Block" and not years and not _MICHEL_WORD.search(title)
+
+
 def wantlist_matches(job: dict, cfg: dict, found: dict, entries: list) -> list:
-    words = compile_words(cfg)
-    matches = []
+    from .setlist import read_listing
+    words, matches, other_year, unclear = compile_words(cfg), [], 0, 0
     for item, _ in found.values():
         price = item_price(item)
         hits = match_listing(item.get("title", ""), price, entries, job.get("country_words", []), words)
         if hits:
+            years = read_listing(item.get("title", ""), now_utc().year)[0]
+            other_year += not any(year_fits(e, years) for e, _ in hits)
+            hits = [h for h in hits if year_fits(h[0], years)]
+            clear = [h for h in hits if not only_block(h[0], item.get("title", ""), years)]
+            unclear += bool(hits) and not clear
+            hits = clear
+        if hits:
             matches.append(listing_row(item, price, [
                 f"{e.michel} · {e.description} · {value_text(e)} · max {e.max_eur:.2f} € · title: “{text}”"
                 + (f" · CHECK: {e.check}" if e.check else "") for e, text in hits]))
+    if other_year:
+        log.info(f"  [{job['name']}] {other_year} left out: right number, but the title names another year")
+    if unclear:
+        log.info(f"  [{job['name']}] {unclear} left out: only \"Block\" and a number, without Michel or a year")
     return matches
 
 
@@ -185,6 +216,9 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     if job["type"] in ("delcampe_olympic", "delcampe_football"):
         from .delcampe_olympic import olympic_job
         return olympic_job(job, cfg, sent, search)
+    if job["type"] == "delcampe_romania":
+        from .delcampe_romania import romania_job
+        return romania_job(job, cfg, sent, search)
     if job["type"] == "stickers":
         from .sticker_job import stickers_job
         return stickers_job(job, cfg, sent, search)

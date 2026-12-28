@@ -29,6 +29,10 @@ _BLOCK = re.compile(_LETTER_BEFORE + r"(?:block|bloc|blok|blk|bl)[\s.]*(?:nr[\s.
 _REF = re.compile(r"(?P<a>\d{1,5})(?P<va>[a-z](?![^\W\d_]))?"
                   r"(?:\s*(?:-|–|/|bis)\s*(?P<b>\d{1,5})(?P<vb>[a-z](?![^\W\d_]))?)?"
                   r"(?:\s+(?P<vs>[abxy])(?![\w]))?(?!\d)", re.I)
+# "Block 4+1" = four stamps and a label, "Block 10 LEI" = a value, "Block 4 stamps" = a quantity: not a block number,
+# unless Michel stands before it ("Mi. Bl. 909 Stamp Day")
+_MI_BEFORE = re.compile(_LETTER_BEFORE + r"(?:michel|mi)[\s.:#\-]*(?:(?:nr|no)[\s.:]*)?$", re.I)
+_NO_BLOCK = re.compile(r"[.,]\d|\s*(?:lei|leu|l|bani|ban|€|eur|euro|pf|dm|stamps?(?!\s+day)|timbres?|marken?|briefmarken?|werte?|values?|valori|valeurs?|v(?!\.)|stück|stk)(?![^\W\d_])", re.I)
 _SEP = re.compile(r"\s*(?:,|;|\+|&|u\.|und(?!\w))\s*", re.I)
 
 
@@ -63,6 +67,7 @@ def find_refs(title: str) -> list:
     for marker, block in ((_MICHEL, False), (_BLOCK, True)):
         for mk in marker.finditer(title):
             pos, found = mk.end(), []
+            end = pos
             while True:
                 m = _REF.match(title, pos)
                 if not m:
@@ -70,12 +75,14 @@ def find_refs(title: str) -> list:
                 r = _ref(m, block)
                 if r:
                     found.append(r)
-                pos = m.end()
+                pos = end = m.end()
                 sep = _SEP.match(title, pos)
                 if not sep:
                     break
                 pos = sep.end()
             text = title[mk.start():pos].strip(" ,;+&")
+            if block and found and not _MI_BEFORE.search(title[:mk.start()]) and (_NO_BLOCK.match(title, end) or ("+" in text and any(r[0] <= found[0][0] for r in found[1:]))):
+                continue
             refs += [Ref(s, e, v, block, text) for s, e, v in found]
     return refs
 

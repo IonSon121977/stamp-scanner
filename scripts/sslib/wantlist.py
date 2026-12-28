@@ -7,7 +7,7 @@ Max price for a row (the price a listing must not exceed):
   -- and never under 1 EUR (MIN_MAX)
 Rows without a Michel number (or without any price) are skipped and reported.
 Optional columns of the CSV (not in the Excel): nominal_ron = face value of a new set, shown instead of the Michel price;
-check = what is unsure about the row, shown in the e-mail.
+check = what is unsure about the row, shown in the e-mail; year = year of issue: a title with only other years is another stamp.
 """
 
 import csv
@@ -19,7 +19,7 @@ CHEAP_LIMIT = 2.0          # Michel price under this -> the Michel price is the 
 SHARE = 0.25               # otherwise 25 % of the Michel price
 MIN_MAX = 1.0              # a max price under this becomes this
 COLUMNS = ["country", "michel", "from", "to", "kind", "variant", "extra", "description",
-           "michel_eur", "max_eur", "max_source", "nominal_ron", "check"]
+           "michel_eur", "max_eur", "max_source", "nominal_ron", "check", "year"]
 
 PAIR = "I+II"              # "Block 624 I+II": both types of a block together
 _BLOCK = re.compile(r"^(?:block|bloc|bl)\s*\.?\s*(\d+)(\s+I\+II)?$", re.I)
@@ -42,6 +42,7 @@ class Entry:
     max_source: str        # "list", "michel<2" or "25%"
     nominal_ron: object = None      # face value in RON (sets since 2011) or None
     check: str = ""        # what is unsure about the row
+    year: object = None    # year of issue or None
 
 
 def _num(value):
@@ -173,7 +174,7 @@ def write_csv(entries: list, path) -> None:
         for e in entries:
             w.writerow([e.country, e.michel, e.start, e.end, e.kind, e.variant, e.extra,
                         e.description, _fmt(e.michel_eur), _fmt(e.max_eur), e.max_source,
-                        _fmt(e.nominal_ron), e.check])
+                        _fmt(e.nominal_ron), e.check, e.year or ""])
 
 
 def load_csv(path) -> list:
@@ -182,6 +183,7 @@ def load_csv(path) -> list:
         for r in csv.DictReader(f, delimiter=";"):
             out.append(Entry(r["country"], r["michel"], int(r["from"]), int(r["to"]), r["kind"],
                              r["variant"], r["extra"], r["description"], _num(r["michel_eur"]),
-                             float(r["max_eur"]), r["max_source"], _num(r.get("nominal_ron")), r.get("check") or ""))
+                             float(r["max_eur"]), r["max_source"], _num(r.get("nominal_ron")), r.get("check") or "",
+                             int(_num(r.get("year")) or 0) or None))
     return out
 
