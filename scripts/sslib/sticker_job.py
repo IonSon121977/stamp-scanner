@@ -11,7 +11,7 @@ Numbers of a lot that are not in the title are looked for in the description. Sh
 from collections import Counter
 
 from .core import ROOT, load_json, log
-from .ebay_api import EbayError, get_description, get_seller, search_new
+from .ebay_api import ALL_OFFERS, EbayError, get_description, get_seller, search_new
 from .offers import OVER
 from .scanner import buying_label, item_price
 from .stickers import Rules, load_stickers, numbers_in_description, read_title
@@ -26,7 +26,7 @@ class Ebay:
         self.token, self.token_error, self.cfg, self.session = token, token_error, cfg, session
 
     def _site(self, site: dict) -> dict:
-        parts = ["buyingOptions:{FIXED_PRICE|AUCTION|BEST_OFFER}"]
+        parts = [ALL_OFFERS]
         if site.get("seller"):
             parts.append(f"sellers:{{{site['seller']}}}")
         if site.get("located_in"):

@@ -16,6 +16,7 @@ TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
 SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
 ITEM_URL = "https://api.ebay.com/buy/browse/v1/item/"
 SCOPE = "https://api.ebay.com/oauth/api_scope"
+ALL_OFFERS = "buyingOptions:{FIXED_PRICE|AUCTION|BEST_OFFER}"      # without it eBay leaves out auctions that have no fixed price
 RETRY_STATUS = (429, 500, 502, 503, 504)
 
 

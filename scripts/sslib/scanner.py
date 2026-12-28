@@ -13,6 +13,8 @@ Ten kinds of job (config "type"):
   stickers          -- missing Panini stickers on ebay.at and ebay.it: job stickers (sticker_job.py)
 """
 
+import hashlib
+
 from .core import ROOT, log
 from .ebay_api import EbayError
 from .matching import Words, compile_words, match_listing, used_re, word_re
@@ -72,8 +74,34 @@ def listing_row(item: dict, price, hits: list, theme=None) -> dict:
             "url": item.get("itemWebUrl", ""), "hits": hits}
 
 
-def wantlist_matches(job: dict, cfg: dict, found: dict) -> tuple:
-    entries = load_csv(ROOT / job["wantlist"])
+def wantlist_job(job: dict, search) -> tuple:
+    """-> (job, search, entries, state keys, searches that eBay cut short). When a number or max price of the list was
+    changed since the last run (or auctions were switched on), everything online is searched once more, else only new listings."""
+    entries, short = load_csv(ROOT / job["wantlist"]), []
+    rows = sorted(f"{e.michel}|{e.kind}|{e.max_eur:.2f}" for e in entries)
+    key = "list:" + hashlib.sha256("\n".join([str(job.get("auctions", False)), *rows]).encode()).hexdigest()[:12]
+    first = key not in job.get("seen", [])
+    log.info(f"  [{job['name']}] {len(entries)} sets to look for; " + ("the list was changed: everything online" if first else "new listings only"))
+
+    def counted(q, category, cutoff):
+        items, info = search(q, category, cutoff)
+        if cutoff is None and len(items) < info.get("total", 0):
+            short.append(f"the newest {len(items)} of {info['total']}")
+            log.warning(f"  [{job['name']}] not complete: only {short[-1]} listings could be read")
+        return items, info
+    return dict(job, searches=[dict(s, first=first) for s in job["searches"]]), counted, entries, [key], short
+
+
+def wantlist_note(job: dict, short: list) -> str:
+    return ("Prices at or under your max price." + (" For an auction it is the price now: it can still go up." if job.get("auctions") else "")
+            + (f" NOT COMPLETE: eBay shows only {', '.join(short)} listings." if short else ""))
+
+
+def value_text(e) -> str:
+    return f"nominal {e.nominal_ron:.2f} RON" if e.nominal_ron is not None else michel_eur(e)
+
+
+def wantlist_matches(job: dict, cfg: dict, found: dict, entries: list) -> list:
     words = compile_words(cfg)
     matches = []
     for item, _ in found.values():
@@ -81,9 +109,9 @@ def wantlist_matches(job: dict, cfg: dict, found: dict) -> tuple:
         hits = match_listing(item.get("title", ""), price, entries, job.get("country_words", []), words)
         if hits:
             matches.append(listing_row(item, price, [
-                f"{e.michel} · {e.description} · {michel_eur(e)} · max {e.max_eur:.2f} € · title: “{text}”"
-                for e, text in hits]))
-    return len(entries), matches
+                f"{e.michel} · {e.description} · {value_text(e)} · max {e.max_eur:.2f} € · title: “{text}”"
+                + (f" · CHECK: {e.check}" if e.check else "") for e, text in hits]))
+    return matches
 
 
 def michel_eur(e) -> str:
@@ -160,7 +188,7 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     if job["type"] == "stickers":
         from .sticker_job import stickers_job
         return stickers_job(job, cfg, sent, search)
-    problems, wanted, seen = [], None, None
+    problems, wanted, seen, extra = [], None, None, {}
     if job["type"] == "catalogue_wanted":
         job, wanted, problems, seen = wanted_job(job, job.get("seen", []))
     elif job["type"] == "newer":
@@ -171,6 +199,8 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     elif job["type"] == "sets":
         from .setlist import sets_job, sets_matches
         job, wanted, seen = sets_job(job, job.get("seen", []))
+    elif job["type"] == "wantlist":
+        job, search, wanted, seen, short = wantlist_job(job, search)
     found, errors, totals = collect(job, search, sent, cutoff)
     errors += problems
     if job["type"] == "theme":
@@ -183,8 +213,9 @@ def scan_job(job: dict, cfg: dict, search, sent: dict, cutoff=None) -> dict:
     elif job["type"] == "sets":
         entries, matches = len(wanted), sets_matches(job, cfg, found, wanted)
     else:
-        entries, matches = wantlist_matches(job, cfg, found)
+        entries, matches = len(wanted), wantlist_matches(job, cfg, found, wanted)
+        extra = {"note": wantlist_note(job, short)}
     log.info(f"  [{job['name']}] {len(found)} new listings checked, {len(matches)} match(es), "
              f"{len(errors)} error(s)")
     return {"entries": entries, "checked": len(found), "matches": matches, "errors": errors,
-            "seen": seen, "totals": totals, "queries": [f"{q or '(all)'} in {c}" for _, c, q, _ in searches_of(job)]}
+            "seen": seen, "totals": totals, "queries": [f"{q or '(all)'} in {c}" for _, c, q, _ in searches_of(job)], **extra}

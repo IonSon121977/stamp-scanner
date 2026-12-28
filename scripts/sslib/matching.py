@@ -6,7 +6,9 @@ A listing matches a want-list entry when ALL of these hold:
     cover word (gestempelt, used, FDC, Brief, ...)
   - a Michel reference in the title has exactly the entry's range: the complete set, no more,
     no less ("Mi. 303-307" = entry 303-307; "Mi. 303-306" and "Mi. 300-310" do not match)
-  - the variant letter is the same (X/Y, A/B, x, ...; none = none)
+  - the variant letter is the same (X/Y, A/B, x, ...; none = none). Sets since 2011 (rows with a face value in RON):
+    "A" is the normal perforated set, so "8018-21 A" is the entry 8018-8021
+  - an entry "Block 624 I+II" needs both types in the title; "Block 624" is any one of them
   - "Block" entries match only "Block / Bl." references, other entries only Michel numbers
   - "Kleinbogen" and "Zf" (Zierfeld / vignette) must be in the title exactly when the entry has them
   - the price (current bid for auctions) is in EUR and at or under the entry's max price
@@ -17,6 +19,8 @@ marker (Block, Bl.); a bare number could be a year or a price.
 import re
 from dataclasses import dataclass
 
+from .wantlist import PAIR
+
 _LETTER_BEFORE = r"(?<![^\W\d_])"
 _NO_LETTER_AFTER = r"(?![^\W\d_])"
 _MICHEL = re.compile(_LETTER_BEFORE + r"(?:michel|mi)(?:[\s.\-]*(?:nr|no)" + _NO_LETTER_AFTER +
@@ -26,6 +30,9 @@ _REF = re.compile(r"(?P<a>\d{1,5})(?P<va>[a-z](?![^\W\d_]))?"
                   r"(?:\s*(?:-|–|/|bis)\s*(?P<b>\d{1,5})(?P<vb>[a-z](?![^\W\d_]))?)?"
                   r"(?:\s+(?P<vs>[abxy])(?![\w]))?(?!\d)", re.I)
 _SEP = re.compile(r"\s*(?:,|;|\+|&|u\.|und(?!\w))\s*", re.I)
+
+
+_BOTH_TYPES = r"(?<!\d){}\s*I\s*(?:\+|&|/|,|-|u\.|und|and)\s*(?:(?:block|bl)[\s.]*)?(?:{}\s*)?II(?!\w)"
 
 
 @dataclass(frozen=True)
@@ -114,6 +121,12 @@ def title_ok(title: str, country_words: list, words: Words) -> bool:
             and words.mint.search(title) is not None and words.used.search(title) is None)
 
 
+def _same_version(e, r, title: str) -> bool:
+    if e.extra == PAIR and not re.search(_BOTH_TYPES.format(e.start, e.start), title, re.I):
+        return False
+    return r.variant == e.variant.lower() or (r.variant == "a" and not e.variant and e.nominal_ron is not None)
+
+
 def match_listing(title: str, price, entries: list, country_words: list, words: Words) -> list:
     """-> [(entry, ref text)] for every entry this listing matches (empty = no match)."""
     if price is None or not title_ok(title, country_words, words):
@@ -131,7 +144,7 @@ def match_listing(title: str, price, entries: list, country_words: list, words: 
             continue
         for r in refs:
             if (r.block == (e.kind == "Block") and r.start == e.start and r.end == e.end
-                    and r.variant == e.variant.lower()):
+                    and _same_version(e, r, title)):
                 hits.append((e, r.text))
                 break
     return hits

@@ -8,7 +8,7 @@
 | `ebay_api` | Browse API: application token, search newest first until the last run |
 | `wantlist` | Excel import, max-price rule (with the 1 EUR floor), want-list CSV |
 | `matching` | Michel / Block references in titles, mint / used words, match against the want list |
-| `scanner` | one job: search every category / query, skip already e-mailed, match |
+| `scanner` | one job: search every category / query, skip already e-mailed, match; want list changed = everything online once |
 | `theme` | theme jobs: mint sets, lots, excluded countries, theme, cheapest N |
 | `catalogue` | the owner's country want lists (read only), countries, wanted rows, dashboard counts |
 | `newer` | sets issued after a country's `after_year`, minus the owner's owned list (read only) |

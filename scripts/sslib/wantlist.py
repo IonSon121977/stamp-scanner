@@ -6,6 +6,8 @@ Max price for a row (the price a listing must not exceed):
   3. else 25 % of the Michel price
   -- and never under 1 EUR (MIN_MAX)
 Rows without a Michel number (or without any price) are skipped and reported.
+Optional columns of the CSV (not in the Excel): nominal_ron = face value of a new set, shown instead of the Michel price;
+check = what is unsure about the row, shown in the e-mail.
 """
 
 import csv
@@ -17,9 +19,10 @@ CHEAP_LIMIT = 2.0          # Michel price under this -> the Michel price is the 
 SHARE = 0.25               # otherwise 25 % of the Michel price
 MIN_MAX = 1.0              # a max price under this becomes this
 COLUMNS = ["country", "michel", "from", "to", "kind", "variant", "extra", "description",
-           "michel_eur", "max_eur", "max_source"]
+           "michel_eur", "max_eur", "max_source", "nominal_ron", "check"]
 
-_BLOCK = re.compile(r"^(?:block|bloc|bl)\s*\.?\s*(\d+)$", re.I)
+PAIR = "I+II"              # "Block 624 I+II": both types of a block together
+_BLOCK = re.compile(r"^(?:block|bloc|bl)\s*\.?\s*(\d+)(\s+I\+II)?$", re.I)
 # "303-307", "372-374X", "1738A-1749A Zf", "1161x", "A817-A820" (A prefix dropped: 817-820)
 _NUM = re.compile(r"^A?(\d+)([a-z]?)(?:\s*-\s*A?(\d+)([a-z]?))?(?:\s+(zf))?$", re.I)
 
@@ -32,11 +35,13 @@ class Entry:
     end: int
     kind: str              # "", "Block" or "Kleinbogen"
     variant: str           # "", "X", "Y", "A", "B", "x", ...
-    extra: str             # "" or "Zf"
+    extra: str             # "", "Zf" or "I+II" (PAIR)
     description: str
     michel_eur: object     # float or None
     max_eur: float
     max_source: str        # "list", "michel<2" or "25%"
+    nominal_ron: object = None      # face value in RON (sets since 2011) or None
+    check: str = ""        # what is unsure about the row
 
 
 def _num(value):
@@ -61,7 +66,7 @@ def parse_michel(value):
     m = _BLOCK.match(text)
     if m:
         n = int(m.group(1))
-        return {"start": n, "end": n, "kind": "Block", "variant": "", "extra": ""}
+        return {"start": n, "end": n, "kind": "Block", "variant": "", "extra": PAIR if m.group(2) else ""}
     m = _NUM.match(text)
     if not m:
         return None
@@ -96,7 +101,7 @@ def _header_columns(row):
         h = str(cell or "").strip().lower()
         if "max" in h:
             cols["max"] = i
-        elif "michel" in h and "price" in h:
+        elif "michel" in h and ("price" in h or "pret" in h):
             cols["price"] = i
         elif h.startswith("michel"):
             cols["michel"] = i
@@ -167,7 +172,8 @@ def write_csv(entries: list, path) -> None:
         w.writerow(COLUMNS)
         for e in entries:
             w.writerow([e.country, e.michel, e.start, e.end, e.kind, e.variant, e.extra,
-                        e.description, _fmt(e.michel_eur), _fmt(e.max_eur), e.max_source])
+                        e.description, _fmt(e.michel_eur), _fmt(e.max_eur), e.max_source,
+                        _fmt(e.nominal_ron), e.check])
 
 
 def load_csv(path) -> list:
@@ -176,6 +182,6 @@ def load_csv(path) -> list:
         for r in csv.DictReader(f, delimiter=";"):
             out.append(Entry(r["country"], r["michel"], int(r["from"]), int(r["to"]), r["kind"],
                              r["variant"], r["extra"], r["description"], _num(r["michel_eur"]),
-                             float(r["max_eur"]), r["max_source"]))
+                             float(r["max_eur"]), r["max_source"], _num(r.get("nominal_ron")), r.get("check") or ""))
     return out
 
