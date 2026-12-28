@@ -1,6 +1,6 @@
 """scan.py -- one run (GitHub Actions: romania and stickers daily, the others on request with FORCE_RUN=1).
 
-One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe / olympic_delcampe / football_delcampe / stickers runs only that job
+One workflow per job: JOB=romania / motifs / wanted / newer / olympic / football / wwf / wwf_delcampe / olympic_delcampe / football_delcampe / romania_delcampe / stickers runs only that job
 (no JOB = all stamp jobs on eBay).
 For the job(s) in config/scanner.json: search ebay.at (wwf_delcampe: read delcampe.net; stickers: also ebay.it), match new listings against the job's want
 list, e-mail the matches (no e-mail when there are none), record the run for the dashboard.
@@ -31,7 +31,7 @@ from sslib.state import (already_searched, cutoff_for, drop_removed_jobs, load_r
 
 
 BY_YEARS = ("delcampe_olympic", "delcampe_football")
-NO_EBAY = ("delcampe", *BY_YEARS)                        # these jobs read delcampe.net
+NO_EBAY = ("delcampe", *BY_YEARS, "delcampe_romania")                        # these jobs read delcampe.net
 ONLY_BY_NAME = (*NO_EBAY, "stickers")
 
 
@@ -126,7 +126,7 @@ def main(now=None, env=None, session=None, sender=None) -> int:
             return search_new(token, q, category, dict(cfg, max_pages=_pages, **_more), cutoff, session, _job)
         source = session if job["type"] in NO_EBAY else Ebay(token, token_error, cfg, session) if job["type"] == "stickers" else search
         again = env.get("SEND_AGAIN") == "1" and job["type"] in ONLY_BY_NAME
-        if job["type"] in BY_YEARS:
+        if job["type"] in (*BY_YEARS, "delcampe_romania"):
             job = dict(job, years=years, again=again, now=now)
         res = run_job(job, cfg, source, sent.setdefault(job["name"], {}), runs, now, "manual" if forced else "schedule", sender,
                       again=again)
