@@ -427,16 +427,25 @@
       "label": "WWF sets you do not have",
       "runs": [
         {
+          "started": "2026-12-28T17:13:25+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 180,
+          "checked": 53,
+          "matches": 1,
+          "error": "",
+          "searched": [
+            "list:2d618f3cf179"
+          ]
+        },
+        {
           "started": "2026-12-26T21:08:06+00:00",
           "trigger": "manual",
           "status": "ok",
           "entries": 180,
           "checked": 53,
           "matches": 0,
-          "error": "",
-          "searched": [
-            "list:2d618f3cf179"
-          ]
+          "error": ""
         },
         {
           "started": "2026-12-24T15:53:57+00:00",
@@ -573,5 +582,5 @@
       ]
     }
   },
-  "updated": "2026-12-28T17:10:49+00:00"
+  "updated": "2026-12-28T17:13:25+00:00"
 }
