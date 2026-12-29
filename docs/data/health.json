@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T13:28:40+00:00",
+  "updated": "2026-12-29T14:18:36+00:00",
   "scopes": {
     "romania": [],
     "motifs": [],
@@ -9,12 +9,23 @@
     "football": [],
     "wwf_delcampe": [],
     "wwf": [],
-    "stickers": [],
+    "stickers": [
+      {
+        "key": "stickers:error",
+        "scope": "stickers",
+        "message": "Panini stickers: search panini album (92, 1992) on ebay.at: search failed: HTTP 400",
+        "since": "2026-12-29"
+      }
+    ],
     "olympic_delcampe": [],
     "football_delcampe": [],
     "romania_delcampe": []
   },
-  "streak": {},
+  "streak": {
+    "stickers:error": 1
+  },
   "alerted": {},
-  "first_seen": {}
+  "first_seen": {
+    "stickers:error": "2026-12-29"
+  }
 }
