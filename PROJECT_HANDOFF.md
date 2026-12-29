@@ -10,7 +10,8 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
 - **Only `romania` (09:05) and `stickers` (09:40) are scheduled.** **All other jobs run on request only** (owner, 24 Dec 2026): their `schedule` is commented
   out, "Run workflow" starts them. To schedule one again: remove the `# ` in the workflow file (and update `ON_REQUEST` in
   `tests/test_project.py`). Do not start more than two at once: GitHub keeps one waiting run per concurrency group and cancels it for a newer one.
-- **Last confirmed upload:** 28 Dec 2026, everything up to the Romania update (new list, auctions, everything online after a change of the list, §5). The next zips hold only what changed after that.
+- **Last confirmed upload:** 29 Dec 2026, everything up to the job `romania_delcampe` (§5i), which the owner ran: "worked good". The next zips hold only what changed after that.
+- **Built 29 Dec 2026, zip delivered:** job `stickers`: prices for single players, new lot limits, albums, lots of Euro 88 / Euro 92 / USA 94 (§5f). Not run on GitHub yet.
 - **Built 28 Dec 2026 after the first run on eBay, zip delivered:** three wrong matches the owner found ("Block 4+1", "Block 7 Werte", "... MNH OG Block 10"): quantities and values are no block numbers (all jobs), and column `year` in `romania.csv` (one year of tolerance).
 - **Built 28 Dec 2026, zip delivered (with the fix above):** job `romania_delcampe` (§5i). Not run on GitHub yet.
 - **Built 26 Dec 2026, zip delivered:** job `football_delcampe` (§5h), "Colombia" added for the football jobs (§5c), "obliteré" for the Delcampe jobs.
@@ -326,12 +327,17 @@ What the owner HAS, worldwide, read from photos of the albums. The jobs `olympic
 **Owner's rules, 24 Dec 2026** (ask before changing):
 - Euro 84, Mexico 86, Italia 90; daily on ebay.at and ebay.it; categories from the owner's links.
 - Max per sticker: normal under 5 / 3 / 2.50 €; badges 10 €; important players 7 € (column `important`); lots with known numbers 4 / 2.50 / 2.50 € per
-  sticker **the owner misses**; lots without numbers 1.50 € per sticker. Shipping is not counted.
+  sticker **the owner misses**; lots without numbers 2 / 1.90 / 1.20 € per sticker (owner, 29 Dec 2026; 1.50 before). Shipping is not counted.
 - No "choose your sticker" offers. Only unused with back; not said in the title = shown as "BACK UNCLEAR".
 
 Facts: the list comes from the owner's album photos (have / missing) and the ahenning.de checklists (names; clear spelling mistakes corrected; names of
 stickers the owner has may still contain some). Euro 84 posters 9-17: names from listings, less certain. 258 / 427 / 448 stickers; other editions
 (for example 345 stickers for Italia 90) have other numbers: the name check catches them only when a name is in the title.
+- **Since 29 Dec 2026** (owner; `sticker_more.py`, settings `player_max_eur` and `more`): own prices for Platini, Maradona, Hagi (in the config, not in the owner's list); albums
+  Euro 84, Mexico 86, Euro 88, Italia 90, Euro 92 up to 40 € (empty or partly filled, complete ones left out), WM 1974 under 150 € in any state; lots of Euro 88, Euro 92, USA 94 up to
+  1.40 € per sticker without a list (the owner may upload one later: then add it like the three albums). Albums are searched without a category. The box "Only this seller" does not use these rules.
+- "100 Sticker Konvolut": the German plural counts as a quantity only with a lot word, alone it may be sticker no. 100.
+- The owner dropped the idea of grouping Delcampe offers by seller (29 Dec 2026): opening each offer takes too long.
 - Every run reads all offers (no cutoff), so lower prices are seen; `sent_items.json` keeps offers out that were e-mailed, as long as they are online.
 - The filter `buyingOptions` asks for auctions too. **The other eBay jobs do not send it; eBay then leaves out auctions without a fixed price** (its documentation, 28 Dec 2026), except `romania` since 28 Dec 2026.
 - First real run 24 Dec 2026: 14,501 offers, 604 matches, no error: categories, filters and description call work. The owner found 4 wrong ones from the
@@ -441,12 +447,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 1097 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 1162 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` and 62 for `romania_delcampe` on 28 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` and 62 for `romania_delcampe` on 28 Dec 2026, 36 for the albums and lots of `stickers` on 29 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

@@ -226,8 +226,14 @@ Every day on ebay.at and ebay.it (there only offers located in Italy). The list 
 | `important` player | 7 € | 7 € | 7 € |
 | badge | 10 € | 10 € | 10 € |
 | lot, numbers known: price / stickers **you miss** | 4 € | 2.50 € | 2.50 € |
-| lot, numbers not known: price / quantity in the title | 1.50 € | 1.50 € | 1.50 € |
+| lot, numbers not known: price / quantity in the title | 2 € | 1.90 € | 1.20 € |
+| own price for one player | Platini 20 € | Maradona 70 €, Platini 10 € | Maradona 15 €, Hagi 10 € |
 
+- **Own prices for players:** `player_max_eur` in `config/stickers.json` (album and number). `max_price` in the list wins over it.
+- **Albums** (own sections at the end of the e-mail): Euro 84, Mexico 86, Euro 88, Italia 90, Euro 92 up to 40 €, empty or with stickers in them, not the complete ones;
+  WM 1974 under 150 €, in any state. The e-mail says what the title tells: empty, not complete, complete, or not said. No reprints. Searched in all categories.
+- **Lots of Euro 88, Euro 92 and USA 94:** up to 1.40 € per sticker, with the quantity in the title. There is no list of what you miss there: check the photo.
+  Settings of both: `more` in `config/stickers.json`.
 - The title must say "Panini" and one album (`Mexico 86`, `WM 1986`, `World Cup 86`, ...). The number decides; a name, country or "badge" in the
   title must fit it. No number: found by the name, or by badge + country, "check it".
 - "France 84" alone is not Euro 84: the title must say Euro / EM / Europei. A title with the year of another tournament or season is left out.
