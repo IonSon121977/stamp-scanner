@@ -11,6 +11,7 @@
       "host": "France",
       "single_max_eur": 4.99,
       "lot_max_eur": 4.0,
+      "unknown_lot_max_eur": 2.0,
       "names": ["Euro", "EM", "EC", "EK", "Europa", "Europei", "Europeo", "Europeans", "European Championship", "Europameisterschaft"],
       "queries": ["panini Euro (84, 1984)", "panini EM (84, 1984)", "panini Europa (84, 1984)", "panini Europei (84, 1984)", "panini Europameisterschaft (84, 1984)", "panini (Euro84, EM84, Europei84)"]
     },
@@ -21,6 +22,7 @@
       "host": "Mexico",
       "single_max_eur": 3.0,
       "lot_max_eur": 2.5,
+      "unknown_lot_max_eur": 1.9,
       "names": ["Mexico", "Mexiko", "Messico", "Mexique", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo"],
       "queries": ["panini Mexico (86, 1986)", "panini Mexiko (86, 1986)", "panini Messico (86, 1986)", "panini WM (86, 1986)", "panini World Cup (86, 1986)", "panini Weltmeisterschaft (86, 1986)", "panini Mondiali (86, 1986)", "panini Mondiale (86, 1986)", "panini (Mexico86, Mexiko86, WM86, Messico86)"]
     },
@@ -31,13 +33,84 @@
       "host": "Italy",
       "single_max_eur": 2.5,
       "lot_max_eur": 2.5,
+      "unknown_lot_max_eur": 1.2,
       "names": ["Italia", "Italien", "Italy", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo"],
       "queries": ["panini Italia (90, 1990)", "panini Italien (90, 1990)", "panini Italy (90, 1990)", "panini WM (90, 1990)", "panini World Cup (90, 1990)", "panini Weltmeisterschaft (90, 1990)", "panini Mondiali (90, 1990)", "panini Mondiale (90, 1990)", "panini (Italia90, Italien90, WM90)"]
     }
   },
   "badge_max_eur": 10.0,
   "important_max_eur": 7.0,
-  "unknown_lot_max_eur": 1.5,
+  "player_max_eur": {"Euro 84": {"48": 20.0}, "Mexico 86": {"84": 70.0, "175": 10.0}, "Italia 90": {"128": 15.0, "167": 10.0}},
+  "more": {
+    "cups": {
+      "WM 1974": {
+        "year": 1974,
+        "size": 500,
+        "host": "West Germany",
+        "names": ["WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo", "München", "Munich", "Monaco", "Weltmeister", "Deutschland", "Germany"],
+        "album_max_eur": 149.99,
+        "album_queries": ["panini album (74, 1974)", "panini leeralbum (74, 1974)", "panini sammelalbum (74, 1974)"],
+        "complete_ok": true
+      },
+      "Euro 84": {
+        "year": 1984,
+        "size": 500,
+        "host": "France",
+        "names": ["Euro", "EM", "EC", "EK", "Europa", "Europei", "Europeo", "Europeans", "European Championship", "Europameisterschaft"],
+        "album_max_eur": 40.0,
+        "album_queries": ["panini album (84, 1984)", "panini leeralbum (84, 1984)", "panini sammelalbum (84, 1984)"]
+      },
+      "Mexico 86": {
+        "year": 1986,
+        "size": 500,
+        "host": "Mexico",
+        "names": ["Mexico", "Mexiko", "Messico", "Mexique", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo"],
+        "album_max_eur": 40.0,
+        "album_queries": ["panini album (86, 1986)", "panini leeralbum (86, 1986)", "panini sammelalbum (86, 1986)"]
+      },
+      "Euro 88": {
+        "year": 1988,
+        "size": 500,
+        "host": "West Germany",
+        "names": ["Euro", "EM", "EC", "EK", "Europa", "Europei", "Europeo", "Europeans", "European Championship", "Europameisterschaft"],
+        "album_max_eur": 40.0,
+        "album_queries": ["panini album (88, 1988)", "panini leeralbum (88, 1988)", "panini sammelalbum (88, 1988)"],
+        "lot_max_eur": 1.4,
+        "lot_queries": ["panini Euro (88, 1988)", "panini EM (88, 1988)", "panini Europei (88, 1988)", "panini Europa (88, 1988)", "panini Europameisterschaft (88, 1988)", "panini (Euro88, EM88)"]
+      },
+      "Italia 90": {
+        "year": 1990,
+        "size": 500,
+        "host": "Italy",
+        "names": ["Italia", "Italien", "Italy", "WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo"],
+        "album_max_eur": 40.0,
+        "album_queries": ["panini album (90, 1990)", "panini leeralbum (90, 1990)", "panini sammelalbum (90, 1990)"]
+      },
+      "Euro 92": {
+        "year": 1992,
+        "size": 500,
+        "host": "Sweden",
+        "names": ["Euro", "EM", "EC", "EK", "Europa", "Europei", "Europeo", "Europeans", "European Championship", "Europameisterschaft", "Schweden", "Sweden", "Svezia"],
+        "album_max_eur": 40.0,
+        "album_queries": ["panini album (92, 1992)", "panini leeralbum (92, 1992)", "panini sammelalbum (92, 1992)"],
+        "lot_max_eur": 1.4,
+        "lot_queries": ["panini Euro (92, 1992)", "panini EM (92, 1992)", "panini Europei (92, 1992)", "panini Europa (92, 1992)", "panini Europameisterschaft (92, 1992)", "panini Schweden (92, 1992)", "panini (Euro92, EM92)"]
+      },
+      "USA 94": {
+        "year": 1994,
+        "size": 500,
+        "host": "USA",
+        "names": ["WM", "WC", "World Cup", "Weltmeisterschaft", "Mondiale", "Mondiali", "Coppa del Mondo", "USA"],
+        "lot_max_eur": 1.4,
+        "lot_queries": ["panini WM (94, 1994)", "panini USA (94, 1994)", "panini World Cup (94, 1994)", "panini Mondiali (94, 1994)", "panini Mondiale (94, 1994)", "panini Weltmeisterschaft (94, 1994)", "panini (USA94, WM94)"]
+      }
+    },
+    "album_fine_words": ["Leeralbum", "album vuoto", "empty album", "album completo", "album complete", "complete album", "completo", "komplett*", "Komplettset", "full set", "complete set", "Komplettalbum", "bustina", "bustine", "Tüte*", "packet*"],
+    "album_exclude_words": ["PDF", "Download*", "Scan", "Scans", "USB", "Kopie*", "copy", "Neuauflage*", "Collector's Edition"],
+    "empty_words": ["leer*", "empty", "vuoto", "vuota", "vuoti", "vide", "vacio", "blank", "ohne Sticker*", "ohne Bilder", "without stickers", "senza figurine"],
+    "partly_words": ["teil*", "incomplet*", "inkomplett*", "unvollständig*", "nicht komplett*", "nicht vollständig*", "not complete*", "fast komplett*", "fast vollständig*", "almost complete*", "nearly complete*", "quasi complet*", "non complet*", "semi complet*", "fehl*", "missing", "manca*", "mancan*", "parzial*", "angefangen*", "begonnen*", "started"],
+    "complete_words": ["komplett*", "complet*", "vollständig*", "voll", "full", "100%"]
+  },
   "shops": {"lupinthiefofstickers": "406223232261"},
   "max_descriptions": 300,
   "log_titles_of": ["no number or name", "number and name do not fit", "another year"],
