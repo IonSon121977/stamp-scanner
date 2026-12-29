@@ -138,11 +138,12 @@ def test_lots(albums, title, numbers, quantity):
 @pytest.mark.parametrize("title, limit", [
     ("Panini Euro 84 n. 96", 4.99), ("Panini Mexico 86 n. 85", 3.0), ("Panini Italia 90 n. 100", 2.5),
     ("Panini Euro 84 n. 36", 10.0), ("Panini Mexico 86 n. 36", 10.0), ("Panini Italia 90 n. 171", 10.0),
-    ("Panini Euro 84 n. 48", 7.0), ("Panini Mexico 86 n. 84", 7.0), ("Panini Italia 90 n. 128", 7.0),
+    ("Panini Euro 84 n. 48", 20.0), ("Panini Mexico 86 n. 84", 70.0), ("Panini Italia 90 n. 128", 15.0),      # own prices, owner, 29 Dec 2026
+    ("Panini Mexico 86 n. 50", 7.0),                                                     # another important player
     ("Panini Mexico 86 n. 306", 4.5),                                                    # max_price of the row wins
     ("Panini Euro 84 lotto n. 36, 48, 65", 8.0),                                         # 2 missing x 4
     ("Panini Mexico 86 lotto n. 36, 84, 120", 5.0), ("Panini Italia 90 lotto n. 100, 171", 5.0),
-    ("Panini Italia 90 lotto 20 figurine", 30.0), ("Panini Euro 84 lotto 20 figurine", 30.0), ("Panini Mexico 86 lotto 20 figurine", 30.0),
+    ("Panini Italia 90 lotto 20 figurine", 24.0), ("Panini Euro 84 lotto 20 figurine", 40.0), ("Panini Mexico 86 lotto 20 figurine", 38.0),
 ])
 def test_price_limits_of_the_owner(albums, title, limit):
     assert match(title, limit, albums, RULES, WORDS)[0]
@@ -160,11 +161,11 @@ def test_what_the_owner_has_is_left_out(albums):
 def test_the_lines_of_the_email(albums):
     section, place, lines = match("Panini Mexico 86 n. 84 Maradona con velina", 6, albums, RULES, WORDS)
     assert (section, place) == ("Mexico 86", 84)
-    assert lines == ["no. 84 · Diego Armando Maradona · Argentina · important player · max 7.00 €", "found by number and name"]
+    assert lines == ["no. 84 · Diego Armando Maradona · Argentina · your price for this player · max 70.00 €", "found by number and name"]
     section, _, lines = match("Panini Mexico 86 lotto n. 36, 84, 120 con velina", 5, albums, RULES, WORDS)
     assert section == "Mexico 86: lots" and lines == ["2 of 3 you miss: 36, 84", "2.50 € per sticker you miss · max 2.50 € · numbers in the title"]
     section, _, lines = match("Panini Sticker WM Italia 90 - USA 5 Stück (#11) ungeklebt", 5.5, albums, RULES, WORDS)
-    assert section == CHECK and lines == ["Italia 90 · 5 stickers · 1.10 € each · max 1.50 €", "you miss from USA: 100, 106"]
+    assert section == CHECK and lines == ["Italia 90 · 5 stickers · 1.10 € each · max 1.20 €", "you miss from USA: 100, 106"]
 
 
 def test_numbers_from_the_description(albums):
@@ -262,8 +263,8 @@ def test_a_whole_run_searches_both_sites_and_sends_one_email():
     assert "ebay.at + ebay.it, run 24.12.2026 10:00" in html and "shipping 7.00 EUR · from IT · ebay.it" in html
     for site_cfg in RULES["sites"]:
         calls = [(p, h) for u, p, h in site.calls if h["X-EBAY-C-MARKETPLACE-ID"] == site_cfg["marketplace"]]
-        assert {p["q"] for p, _ in calls} == {q for a in RULES["albums"].values() for q in a["queries"]}
-        assert {p["category_ids"] for p, _ in calls} == {site_cfg["category_ids"]}
+        assert {p["q"] for p, _ in calls} >= {q for a in RULES["albums"].values() for q in a["queries"]}
+        assert {p.get("category_ids") for p, _ in calls if " album " not in p["q"] and "leeralbum" not in p["q"] and "sammelalbum" not in p["q"]} == {site_cfg["category_ids"]}
         assert all("buyingOptions:{FIXED_PRICE|AUCTION|BEST_OFFER}" in p["filter"] for p, _ in calls)
         italy = site_cfg["marketplace"] == "EBAY_IT"
         assert all(("itemLocationCountry:IT" in p["filter"]) is italy and ("X-EBAY-C-ENDUSERCTX" in h) is italy for p, h in calls)
@@ -292,7 +293,7 @@ def test_the_description_is_read_with_the_site_of_the_offer_and_may_fail():
 
 
 def test_the_number_of_descriptions_is_limited(albums, tmp_path):
-    rules = dict(RULES, max_descriptions=1)
+    rules = dict(RULES, max_descriptions=1, albums={a: dict(x, unknown_lot_max_eur=1.5) for a, x in RULES["albums"].items()})
     (tmp_path / "r.json").write_text(json.dumps(rules), encoding="utf-8")
     (tmp_path / "s.csv").write_text(FIXED_STICKERS, encoding="utf-8")
     site = Site({"EBAY_AT": [offer(i, "Panini Mexico 86 lotto 4 figurine", 7.5) for i in (1, 2, 3)]}, "36, 50, 84, 120")

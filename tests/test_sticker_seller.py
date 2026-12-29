@@ -52,7 +52,7 @@ def test_everything_of_the_seller_is_in_one_email(caplog):
     run(Site({"EBAY_AT": [mine(1, "Panini Mexico 86 n. 85 Burruchaga", 2)]}))                       # e-mailed by the daily job
     before = (state.SENT_F.read_text(encoding="utf-8"), state.RUNS_F.read_text(encoding="utf-8"))
     site = Shop({"EBAY_AT": [mine(1, "Panini Mexico 86 n. 85 Burruchaga", 2)], "EBAY_IT": [
-        mine(2, "Figurina Calciatori Panini WC MEXICO 86 1986 N 84 MARADONA", 40), mine(3, "Figurina Calciatori Panini WC MEXICO 86 1986 N 85 BURRUCHAGA", 1.5),
+        mine(2, "Figurina Calciatori Panini WC MEXICO 86 1986 N 84 MARADONA", 80), mine(3, "Figurina Calciatori Panini WC MEXICO 86 1986 N 85 BURRUCHAGA", 1.5),
         mine(4, "Figurina Calciatori Panini WC MEXICO 86 1986 N 50 ROSSI Da Album", 1), mine(5, "Panini Mexico 86 n. 86 Borghi", 1),
         mine(6, "Panini Mexico 86 n. 50 Rossi", 1, who="somebody"), mine(7, "Panini Mexico 86 scegli", 1),
         mine(8, "Panini Mexico 86 lotto n. 36, 84, 120", 30), mine(9, "Panini Italia 90 lotto 4 figurine", 100)]}, "100, 106, 128, 171")
@@ -61,7 +61,7 @@ def test_everything_of_the_seller_is_in_one_email(caplog):
     assert [i for i in range(1, 10) if f"itm/{i}'" in html] == [1, 2, 3, 8, 9]
     assert html.index("itm/2'") < html.index("itm/3'") < html.index("itm/1'")                       # by number, then price
     assert html.count("OVER YOUR LIMIT") == 3
-    assert "2 different single stickers you miss, together 41.50 € without shipping" in html
+    assert "2 different single stickers you miss, together 81.50 € without shipping" in html
     assert "3 offer(s) over your limit" in html and "Not included: 1" in html
     assert 'ONLY the offers of "Lupin-1": 3 searches on each of 2 sites' in caplog.text
     assert before == (state.SENT_F.read_text(encoding="utf-8"), state.RUNS_F.read_text(encoding="utf-8"))       # the daily job is not changed
