@@ -17,6 +17,7 @@
 | `offers` | job `wwf_delcampe`: match Delcampe titles in many languages, the 3 cheapest offers of each set |
 | `stickers` | which Panini sticker(s) a title offers: album, number, name, back, lot |
 | `sticker_job` | job `stickers`: search ebay.at and ebay.it, price limits, lines of the e-mail |
+| `sticker_more` | job `stickers`: Panini albums, and lots of tournaments without a list |
 | `sticker_seller` | box "Only this seller": one e-mail with everything one eBay seller has for the owner; saves nothing |
 | `delcampe_olympic` | job `olympic_delcampe`: which Olympic Games to read for the years, what was read when |
 | `delcampe_football` | job `football_delcampe`: the football categories of Delcampe; the run itself is in `delcampe_olympic` |

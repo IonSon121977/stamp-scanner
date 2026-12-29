@@ -2,9 +2,11 @@
 
 Every run looks at all offers online, so a price that went down is seen too; what was e-mailed before stays out, and the
 same offer on both sites is used once. Which stickers a title offers: stickers.py. Price limits (owner, 24 Dec 2026):
-  one sticker             max_price of the row; else badge 10, important player 7, else 4.99 / 3 / 2.50 EUR by album
+  one sticker             max_price of the row; else the player's own price ("player_max_eur"), badge 10, important player 7,
+                          else 4.99 / 3 / 2.50 EUR by album
   lot, numbers known      price divided by the stickers the owner still misses: 4 / 2.50 / 2.50 EUR
-  lot, numbers not known  price divided by the quantity in the title: 1.50 EUR, "check the photo"
+  lot, numbers not known  price divided by the quantity in the title: 2 / 1.90 / 1.20 EUR, "check the photo"
+Albums and the lots of Euro 88, Euro 92 and USA 94: sticker_more.py.
 Numbers of a lot that are not in the title are looked for in the description. Shipping is shown, not counted.
 """
 
@@ -14,6 +16,7 @@ from .core import ROOT, load_json, log
 from .ebay_api import ALL_OFFERS, EbayError, get_description, get_seller, search_new
 from .offers import OVER
 from .scanner import buying_label, item_price
+from .sticker_more import More
 from .stickers import Rules, load_stickers, numbers_in_description, read_title
 
 ONLY_NUMBER = "Only a number in the title, no name: check the photo"
@@ -78,6 +81,9 @@ def limit_of(s, rules: dict) -> tuple:
     """-> (max price of one sticker, why)."""
     if s.max_eur is not None:
         return s.max_eur, "your max price"
+    player = rules["player_max_eur"].get(s.album, {}).get(str(s.number))
+    if player is not None:
+        return player, "your price for this player"
     if s.type == "Badge":
         return rules["badge_max_eur"], "badge"
     if s.important:
@@ -103,9 +109,10 @@ def _lot(f, price: float, stickers: dict, rules: dict, any_price: bool = False) 
                                     f"{price / len(need):.2f} € per sticker you miss · max {top:.2f} € · {f.how}"] + [OVER] * over
     if not f.quantity:
         return None, "lot: no numbers and no quantity"
-    if price / f.quantity > rules["unknown_lot_max_eur"] + 1e-9:
+    top = rules["albums"][f.album]["unknown_lot_max_eur"]
+    if price / f.quantity > top + 1e-9:
         return None, "lot: numbers not known, too expensive"
-    lines = [f"{f.album} · {f.quantity} stickers · {price / f.quantity:.2f} € each · max {rules['unknown_lot_max_eur']:.2f} €"]
+    lines = [f"{f.album} · {f.quantity} stickers · {price / f.quantity:.2f} € each · max {top:.2f} €"]
     if len(f.teams) == 1:
         miss = [s.number for s in stickers.values() if s.wanted and s.team == f.teams[0]]
         if not miss:
@@ -153,11 +160,11 @@ def load_all(job: dict) -> tuple:
         problems + [f"sticker list: unknown album {a}" for a in unknown]
 
 
-def rows_of(name: str, found: dict, sent: dict, albums: dict, rules: dict, words: Rules, ebay, any_price: bool = False) -> tuple:
+def rows_of(name: str, found: dict, sent: dict, albums: dict, rules: dict, words: Rules, ebay, any_price: bool = False, more: More = None) -> tuple:
     """-> (rows of the e-mail in its order, Counter of the reasons)."""
     why, matches, left = Counter(), [], [rules["max_descriptions"]]
     examples = {reason: [] for reason in rules["log_titles_of"]}
-    order = [x for a in rules["albums"] for x in (a, f"{a}: lots")] + [ONLY_NUMBER, CHECK]
+    order = [x for a in rules["albums"] for x in (a, f"{a}: lots")] + [ONLY_NUMBER, CHECK] + (more.sections() if more else [])
     for iid, (item, site) in found.items():
         if iid in sent:
             why["e-mailed before"] += 1
@@ -180,7 +187,7 @@ def rows_of(name: str, found: dict, sent: dict, albums: dict, rules: dict, words
             except EbayError:
                 why["(description not readable)"] += 1
                 return ""
-        section, place, lines = match(item.get("title", ""), price, albums, rules, words, describe, any_price)
+        section, place, lines = more and more.match(item.get("title", ""), price) or match(item.get("title", ""), price, albums, rules, words, describe, any_price)
         why["match" if section else lines] += 1
         if not section and len(examples.get(lines, [None] * 40)) < 40:
             examples[lines].append(item.get("title", ""))
@@ -209,7 +216,12 @@ def stickers_job(job: dict, cfg: dict, sent: dict, ebay) -> dict:
     """Result like scanner.scan_job; "online" = offers e-mailed earlier that are still there (they stay remembered)."""
     rules, albums, words, problems = load_all(job)
     found, errors, totals = collect(job, rules, ebay)
-    matches, why = rows_of(job["name"], found, sent, albums, rules, words, ebay)
+    more = More(rules, albums, words)
+    for settings in more.searches(rules):
+        also, failed, counts = collect(job, settings, ebay)
+        found.update((i, x) for i, x in also.items() if i not in found)
+        errors, totals = errors + failed, {**counts, **totals}
+    matches, why = rows_of(job["name"], found, sent, albums, rules, words, ebay, more=more)
     wanted = log_result(job["name"], albums, found, why)
     return {"entries": wanted, "checked": len(found), "matches": matches, "errors": errors + problems, "totals": totals,
             "queries": list(totals), "site": " + ".join(s["label"] for s in rules["sites"]), "online": [i for i in found if i in sent],

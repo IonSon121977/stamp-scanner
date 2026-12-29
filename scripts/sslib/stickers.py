@@ -30,6 +30,7 @@ _RANGE = re.compile(r"(?<!\d)(\d{1,3})\s*(?:-|–|/|bis|al|to)\s*(\d{1,3})(?!\d)
 _FILL = r"(?:(?:verschiedene\w*|versch\.?|different|diverse|diversi|differenti|circa|ca\.?|panini|original\w*|lose|loose|;)\s+)*"
 _QUANTITY = re.compile(rf"(?<!\d)(\d{{1,3}})\s*(?:x\s*)?{_FILL}(?:stickers|stickern|figurine|figus|sammelbilder|bilder|stk|pezzi|pz|pcs|pieces|scudetti|badges)"
                        r"(?![a-z])|(?<![\da-z])(\d{1,2})\s?x(?![a-z])|(?<![a-z])x\s?(\d{1,3})(?!\d)")
+_GERMAN = re.compile(rf"(?<!\d)(\d{{1,3}})\s*(?:x\s*)?{_FILL}(?:sticker|bild)(?![a-z])")            # "100 Sticker Konvolut"; alone it may be sticker no. 100
 _LOT_OF = r"\s*(?:di|da|of|von|mit|aus|with|con|de|x)?\s*(?:circa|ca\.?|oltre|uber|over)?\s*(\d{1,3})(?!\d)(?!\s*[,;+&/\-]\s*\d)"
 _BETWEEN = "di|del|de|of|the|fifa|uefa|world|cup|calcio|football|fussball|soccer|campionato|campionati|mondo|mondiali|europei"
 _CUP = r"(?:euro|em|europei|europameisterschaft|wm|wc|world cup|weltmeisterschaft|mondiali|mondiale|fifa|uefa)"
@@ -227,6 +228,9 @@ def _read(title: str, albums: dict, rules: Rules) -> Found:
     if quantity == 1:
         quantity = None
     lot_word = rules.lot.search(text) is not None
+    german = _GERMAN.search(rest) if lot_word and not quantity else None
+    if german and int(german[1]) > 1 and not re.search(rf"(?:{_MARK})$", rest[:german.start()]):
+        quantity, rest = int(german[1]), rest[:german.start()] + " ; " + rest[german.end():]
     numbers, marked, span = numbers_in(rest, rules.sizes[album])
     players = players_in(rest, stickers, teams)
     if not marked and len(numbers) > 1 and not lot_word and not quantity and len(set(numbers) & set(players)) == 1:
