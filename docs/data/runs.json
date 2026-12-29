@@ -510,6 +510,15 @@
       "label": "Panini stickers",
       "runs": [
         {
+          "started": "2026-12-29T13:26:28+00:00",
+          "trigger": "manual",
+          "status": "ok",
+          "entries": 384,
+          "checked": 14962,
+          "matches": 0,
+          "error": ""
+        },
+        {
           "started": "2026-12-28T18:08:56+00:00",
           "trigger": "schedule",
           "status": "ok",
@@ -644,5 +653,5 @@
       ]
     }
   },
-  "updated": "2026-12-29T13:18:32+00:00"
+  "updated": "2026-12-29T13:26:28+00:00"
 }
