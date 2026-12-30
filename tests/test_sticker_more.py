@@ -27,7 +27,7 @@ def more(tmp_path_factory):
     ("Panini WM 1990 Italia 90 Album leer", "Italia 90", "empty"), ("Album Panini Messico 86 vuoto", "Mexico 86", "empty"), ("Panini Euro 92 Sammelalbum Schweden 1992 ohne Sticker", "Euro 92", "empty"),
     ("Panini Mexico 86 Album fast komplett, 5 fehlen", "Mexico 86", "with stickers, not complete"), ("Panini WM 86 Album teilweise beklebt", "Mexico 86", "with stickers, not complete"),
     ("Panini Euro 84 Album 80% voll", "Euro 84", "with stickers, not complete"), ("Panini Italia 90 album incompleto", "Italia 90", "with stickers, not complete"),
-    ("Album Panini Europa 88", "Euro 88", "the title does not say"), ("Panini Euro 84 Album 80 Sticker eingeklebt", "Euro 84", "the title does not say"), ("Panini Mexico 86 Album Maradona", "Mexico 86", "the title does not say"),
+    ("Album Panini Europa 88", "Euro 88", "the title does not say"), ("Panini Euro 84 Album 80 Sticker eingeklebt", "Euro 84", "the title does not say"), ("Panini Mexico 86 Album leer Maradona", "Mexico 86", "empty"),
     ("Panini WM Album 1974 komplett", "WM 1974", "complete"), ("Album figurine Panini Monaco 74 completo", "WM 1974", "complete"), ("Panini München 74 Sammelalbum leer", "WM 1974", "empty"),
     ("Panini Euro 84 + Mexico 86 zwei Alben leer", "Euro 84", "empty"), ("Panini Leeralbum EM 88 + 5 Tüten", "Euro 88", "empty"),
     ("Album WM Panini Sticker 1974 leer", "WM 1974", "empty"), ("Panini EM 88 Leeralbum, Poster fehlt", "Euro 88", "empty")])
@@ -45,7 +45,8 @@ def test_albums_left_out(more, title, why):
 
 
 @pytest.mark.parametrize("title", ["Euro 88 Leeralbum Topps", "Panini Album WM 1978 Argentina", "Panini Bundesliga 88 Leeralbum", "Panini USA 94 Album leer", "Panini Mexico 86 n. 84 Maradona", "Panini Euro 84 lot 20 stickers",
-                                   "Panini Mexico 86 Nr. 84 Maradona Album 1986", "Panini Mexico 86 Maradona aus Album", "Panini Mexico 86 n. 84 dall'album"])
+                                   "Panini Mexico 86 Nr. 84 Maradona Album 1986", "Panini Mexico 86 Maradona aus Album", "Panini Mexico 86 n. 84 dall'album", "Panini Mexico 86 album 84 Maradona", "Panini Mexico 86 Album Maradona", "Panini Mexico 86 Album 84 Maradona, full back",
+                                   "ARGENTINA BURRUCHAGA N. 85 album CALCIATORI MEXICO 86 PANINI NUOVA CON VELINA"])
 def test_the_usual_rules_decide(more, title):
     got = more.match(title, 5)
     assert got is None or (title.startswith("Panini USA") and got[0] is None)
@@ -55,6 +56,25 @@ def test_the_usual_rules_decide(more, title):
 def test_album_prices_of_the_owner(more, cup, top):
     assert more.match(f"Panini {cup} Album leer", top)[0] == album_section(cup)
     assert more.match(f"Panini {cup} Album leer", top + 0.01) == (None, 0, "album: too expensive")
+
+
+@pytest.mark.parametrize("title", [
+    "RUSSIA BALTACHA N. 244 album CALCIATORI EURO 88 PANINI NUOVA CON VELINA BUSTINA",                     # real, the owner's report of 29 Dec 2026
+    "RUSSIA BALTACHA N. 244 album CALCIATORI EURO 88 PANINI", "BALTACHA album CALCIATORI EURO 88 PANINI NUOVA CON VELINA", "Figurina BALTACHA album CALCIATORI EURO 88 PANINI", "ITALIA SCUDETTO album CALCIATORI EURO 92 PANINI",
+    "Panini Euro 88 Album Baltacha #244", "Panini EM 88 Album Baltacha mit Rückseite",
+    "Panini Mexico 86 World Cup Football Album Stickers BULGARIA team Pro Recovered",                         # real, the same day
+    "Panini Mexico 86 Album BULGARIA team Recovered", "Panini Mexico 86 World Cup Football Album Stickers", "Panini Mexico 86 Album Bulgaria team", "Album calciatori Panini Euro 88 Italia recuperate",
+    "Panini Euro 88 Album recovered", "SCUDETTO SVEZIA album EURO 92 PANINI"])
+def test_one_sticker_for_an_album_is_no_album(more, title):
+    got = more.match(title, 2)
+    assert got is None or got[0] is None
+
+
+def test_an_album_with_its_figurine_is_still_an_album(more):
+    assert more.match("Album figurine calciatori Panini Euro 88 vuoto", 20)[0] == more.match("Panini Euro 88 Sticker Album", 20)[0] == album_section("Euro 88")
+    for title in ("Panini Mexico 86 Album Stickers empty", "Panini Mexico 86 Album Deutschland leer", "Panini Mexico 86 Album deutsche Ausgabe Deutschland", "Panini Mexico 86 Album Mexiko"):
+        assert more.match(title, 20)[0] == album_section("Mexico 86"), title
+    assert more.match("Panini Euro 88 Album Germany", 20)[0] == album_section("Euro 88")
 
 
 def test_two_albums_the_higher_price_counts(more):
