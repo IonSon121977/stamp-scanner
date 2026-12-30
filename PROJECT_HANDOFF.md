@@ -11,7 +11,9 @@ Contains no private data (no e-mail addresses, passwords or API keys). Start wit
   out, "Run workflow" starts them. To schedule one again: remove the `# ` in the workflow file (and update `ON_REQUEST` in
   `tests/test_project.py`). Do not start more than two at once: GitHub keeps one waiting run per concurrency group and cancels it for a newer one.
 - **Last confirmed upload:** 29 Dec 2026, everything up to the job `romania_delcampe` (§5i), which the owner ran: "worked good". The next zips hold only what changed after that.
-- **Built 29 Dec 2026, zip delivered:** job `stickers`: prices for single players, new lot limits, albums, lots of Euro 88 / Euro 92 / USA 94 (§5f). Not run on GitHub yet.
+- **Built 29 Dec 2026, uploaded and run by the owner:** job `stickers`: prices for single players, new lot limits, albums, lots of Euro 88 / Euro 92 / USA 94 (§5f).
+- **Fix, zip delivered 29 Dec 2026:** "BALTACHA N. 244 album CALCIATORI EURO 88 ... CON VELINA" was shown as an album (`_ONE_STICKER` in `sticker_more.py`), and "Mexico 86 ... Album Stickers BULGARIA team
+  Pro Recovered" too: recovered stickers, "Album Stickers", or a team other than the host without a word about the state of the album are no albums.
 - **Built 28 Dec 2026 after the first run on eBay, zip delivered:** three wrong matches the owner found ("Block 4+1", "Block 7 Werte", "... MNH OG Block 10"): quantities and values are no block numbers (all jobs), and column `year` in `romania.csv` (one year of tolerance).
 - **Built 28 Dec 2026, zip delivered (with the fix above):** job `romania_delcampe` (§5i). Not run on GitHub yet.
 - **Built 26 Dec 2026, zip delivered:** job `football_delcampe` (§5h), "Colombia" added for the football jobs (§5c), "obliteré" for the Delcampe jobs.
@@ -447,12 +449,12 @@ reply logged.
 
 ## 8. Tests and mutation check
 
-- `python -m pytest tests -q` — 1162 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
+- `python -m pytest tests -q` — 1181 tests. **The owner edits the lists by hand: no test may expect a certain price, row or
   number of rows in them** (owner, 23 Dec 2026). Whole runs use the fixed lists in `tests/conftest.py`; the real lists are only
   checked for being readable and for the price rules. `tests/conftest.py` fails any test that uses the network
   (HTTP or SMTP) and redirects every state file `data/catalogue` and `data/owned` to a temp folder.
 - Matching tests use invented titles in ebay.at style; replace with real seller titles over time.
-- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` and 62 for `romania_delcampe` on 28 Dec 2026, 36 for the albums and lots of `stickers` on 29 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
+- Mutation check used in the build session (78 mutations, and 65 for job `olympic`, on 22 Dec 2026; 107 for `football` and `olympic` together and 92 for `wwf_delcampe` on 23 Dec 2026 and 30 for its seller box, 40 for `romania` and 62 for `romania_delcampe` on 28 Dec 2026, 50 for the albums and lots of `stickers` on 29 Dec 2026, 60 for `olympic_delcampe` on 25 Dec 2026, 89 for `football_delcampe` on 26 Dec 2026; 143 for `stickers` on 24 Dec 2026; all caught): a script with a list of
   `(file, old text, new text)` tuples; for each it replaces the text once (must occur exactly once),
   runs `pytest -x -q`, expects a failure, restores the file. Write a new one for new rules; it is
   not in the repo.

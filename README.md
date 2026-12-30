@@ -231,7 +231,7 @@ Every day on ebay.at and ebay.it (there only offers located in Italy). The list 
 
 - **Own prices for players:** `player_max_eur` in `config/stickers.json` (album and number). `max_price` in the list wins over it.
 - **Albums** (own sections at the end of the e-mail): Euro 84, Mexico 86, Euro 88, Italia 90, Euro 92 up to 40 €, empty or with stickers in them, not the complete ones;
-  WM 1974 under 150 €, in any state. The e-mail says what the title tells: empty, not complete, complete, or not said. No reprints. Searched in all categories.
+  WM 1974 under 150 €, in any state. The e-mail says what the title tells: empty, not complete, complete, or not said. No reprints, and no single stickers "for the album" (a number like `N. 244`, `velina`, `figurina`, `recovered`, or a team without a word about the state of the album). Searched in all categories.
 - **Lots of Euro 88, Euro 92 and USA 94:** up to 1.40 € per sticker, with the quantity in the title. There is no list of what you miss there: check the photo.
   Settings of both: `more` in `config/stickers.json`.
 - The title must say "Panini" and one album (`Mexico 86`, `WM 1986`, `World Cup 86`, ...). The number decides; a name, country or "badge" in the
