@@ -9,11 +9,16 @@ Albums are searched in all eBay categories, lots in the sticker categories of th
 
 import re
 
-from .stickers import _OTHER_CUP, _OTHER_YEAR, Rules, _read, plain, read_title
+from .stickers import _MARKED, _OTHER_CUP, _OTHER_YEAR, Rules, _read, plain, read_title
 from .matching import word_re
 
 _ALBUM = re.compile(r"(?<![a-z])[a-z]*alb(?:ums?|en|umi|i|o)(?![a-z])")
 _FOR_ALBUM = re.compile(r"(?<![a-z])(?:aus|from|da|dal|dall'|per|for|fur|nel|im)\s?(?:the |das |dem |l'|il |ein |einem )?(?:[a-z]+\s)?[a-z]*alb(?:um|en|i|o)(?![a-z])")
+# "Baltacha n. 244 album calciatori Euro 88 con velina": one sticker, "album" only says which collection it is from
+_ONE_STICKER = re.compile(r"(?<![a-z])(?:velin[ae]|figurina|figurita|figura|scudetto|badge|wappen|mit ruck(?!sendung)\w*|with back)(?![a-z])")
+_RECOVERED = re.compile(r"(?<![a-z])(?:recover\w*|recuper\w*|recup|rec|removed|rimoss\w*|staccat\w*|abgelost\w*)(?![a-z])")
+_STICKERS_OF = re.compile(r"(?<![a-z])album\s+stickers?(?![a-z])")            # "Mexico 86 Album Stickers Bulgaria", not "Sticker Album"
+_EDITION = re.compile(r"(?<![a-z])(?:ausgabe|edition|edizione|version\w*)(?![a-z])")
 _FILLER = re.compile(r"(?<![a-z])(?:panini|stickers?|figurine?|leer\w*|empty|vuot[oa]|original\w*|offici?al\w*|offiziell\w*|komplett\w*|complet\w*)(?![a-z])")
 _PERCENT = re.compile(r"(?<!\d)\d\d?\s?%")                      # "80% voll"
 PARTLY = "with stickers, not complete"
@@ -51,14 +56,17 @@ class More:
         text = plain(title)
         if not re.search(r"(?<![a-z])panini", text):
             return None
-        if _ALBUM.search(text) and not _FOR_ALBUM.search(text):
+        if _ALBUM.search(text) and not any(rx.search(text) for rx in (_FOR_ALBUM, _MARKED, _ONE_STICKER, _RECOVERED)):
             f = read_title(title, self.albums, self.words)
-            if not (f.numbers and f.how in SURE):          # "n. 84 Maradona, Album Mexico 86" is a sticker
+            if not (f.numbers and (f.how in SURE or not self._state(text))):      # "84 Maradona, Album Mexico 86" is a sticker
                 return self._album(text, price)
         cups, rest = self.read.album_of(text)
         if len(cups) != 1 or cups[0] not in self.lots:
             return None
         return self._lot(title, rest, cups[0], price)
+
+    def _state(self, text: str) -> str:
+        return PARTLY if _PERCENT.search(text) else next((name for name, rx in self.states if rx.search(text)), "")
 
     def _album(self, text: str, price: float):
         cups, rest = self.read.album_of(_FILLER.sub(" ", _ALBUM.sub(" ", text)))
@@ -69,7 +77,10 @@ class More:
             return None, 0, "album: reprint, other brand or a choice"
         if self.another_year(rest, cups):
             return None, 0, "album: another year"
-        state = PARTLY if _PERCENT.search(text) else next((name for name, rx in self.states if rx.search(text)), "")
+        state = self._state(text)
+        teams = {t for c in cups for t in self.read.teams_in(rest, c)} - {self.cups[c]["host"] for c in cups}
+        if not state and (_STICKERS_OF.search(text) or teams and not _EDITION.search(text)):
+            return None, 0, "album: stickers of a team, not the album"
         if state == "complete" and not all(self.cups[c].get("complete_ok") for c in cups):
             return None, 0, "album: complete"
         top = max(self.cups[c]["album_max_eur"] for c in cups)
