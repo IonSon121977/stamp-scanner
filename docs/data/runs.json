@@ -4,16 +4,25 @@
       "label": "Romania",
       "runs": [
         {
+          "started": "2027-01-02T14:24:02+00:00",
+          "trigger": "schedule",
+          "status": "ok",
+          "entries": 178,
+          "checked": 218,
+          "matches": 0,
+          "error": "",
+          "searched": [
+            "list:b7a05dea9d9b"
+          ]
+        },
+        {
           "started": "2027-01-01T15:44:56+00:00",
           "trigger": "schedule",
           "status": "ok",
           "entries": 178,
           "checked": 85,
           "matches": 0,
-          "error": "",
-          "searched": [
-            "list:b7a05dea9d9b"
-          ]
+          "error": ""
         },
         {
           "started": "2026-12-31T15:13:51+00:00",
@@ -752,5 +761,5 @@
       ]
     }
   },
-  "updated": "2027-01-01T16:00:47+00:00"
+  "updated": "2027-01-02T14:24:02+00:00"
 }
